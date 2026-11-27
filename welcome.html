@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Welcome to Degen Detox</title>
+  <link rel="icon" href="icons/icon128.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="welcome">
+  <div class="bg" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
+  <main class="glass onboard">
+    <div class="steps" id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+    <section class="step" data-step="1">
+      <img src="icons/icon128.png" alt="" class="biglogo">
+      <h1 class="ob-title">Welcome to Degen Detox</h1>
+      <p class="ob-lead">A quiet wall between you and the sites built to keep you hooked.</p>
+      <ul class="ob-points">
+        <li><b>Blocks</b> gambling, adult, and social media sites, plus any site you add.</li>
+        <li><b>Reminds you</b> of your own reason whenever a blocked site tries to load.</li>
+        <li><b>Stays private.</b> Everything lives on this device. Nothing is sent anywhere.</li>
+      </ul>
+      <p class="hint">Setup takes about a minute.</p>
+    </section>
+
+    <section class="step" data-step="2" hidden>
+      <h1 class="ob-title">What should be blocked?</h1>
+      <p class="ob-lead">All three are on to start. Switch off anything you don't need. Later, turning a category off takes a 5-second wait, but during setup it's instant.</p>
+      <ul id="cats" class="cat-list"></ul>
+      <p class="hint">You can also add your own sites and an "Always allow" list from the toolbar icon.</p>
+    </section>
+
+    <section class="step" data-step="3" hidden>
+      <h1 class="ob-title">Why are you doing this?</h1>
+      <p class="ob-lead">This shows up, in your words, every time a site is blocked. Short and honest works best.</p>
+      <textarea id="why" rows="3" placeholder="Write your reason here"></textarea>
+      <p class="hint">Need a starting point? Tap one to use it, then make it your own.</p>
+      <div class="chips" id="chips"></div>
+      <div class="hint" id="whyStatus">&nbsp;</div>
+    </section>
+
+    <section class="step" data-step="4" hidden>
+      <h1 class="ob-title">How it works when you're tempted</h1>
+      <ul class="ob-points">
+        <li><b>A breathing pause.</b> The block page shows your why and walks you through three slow breaths (in for 4 seconds, out for 8) before you can leave.</li>
+        <li><b>An honest question.</b> "What are you actually looking for right now?" Answer if you like; only you will see it.</li>
+        <li><b>Your streak.</b> It starts now and counts the time since your last block, with badges at 1, 3, 7, 30, and 90 days.</li>
+      </ul>
+      <p class="hint">Tip: click the puzzle-piece icon in your toolbar and pin Degen Detox to keep it handy.</p>
+    </section>
+
+    <div class="ob-nav">
+      <button type="button" class="btn ghost" id="backBtn" hidden>Back</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn primary" id="nextBtn">Get started</button>
+    </div>
+    <p class="version" id="version"></p>
+  </main>
+  <script src="categories.js"></script>
+  <script src="welcome.js"></script>
+</body>
+</html>

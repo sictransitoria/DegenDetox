@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blocked - Degen Detox</title>
+  <link rel="icon" href="icons/icon128.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="blocked">
+  <div class="bg" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
+  <main class="glass blockcard">
+    <img src="icons/icon128.png" alt="" class="biglogo">
+    <p class="eyebrow"><b id="site">This site</b> is blocked<span id="cat" class="pill" hidden></span></p>
+    <p class="why-label">Remember why</p>
+    <blockquote id="why" class="why"></blockquote>
+    <p class="sub" id="meta">&nbsp;</p>
+
+    <div id="pause">
+      <div class="breath" aria-live="polite">
+        <div class="breath-ring">
+          <div class="breath-orb" id="orb"></div>
+          <span class="breath-count" id="breathCount">4</span>
+        </div>
+        <p class="breath-text" id="breathText">Breathe in</p>
+        <p class="breath-step" id="breathStep">Breath 1 of 3</p>
+      </div>
+
+      <div class="reflect">
+        <label class="label" for="reflect">What are you actually looking for right now?</label>
+        <textarea id="reflect" rows="2" maxlength="500" placeholder="Optional. Only you will see this."></textarea>
+        <div class="reflect-row">
+          <span class="hint" id="reflectStatus">&nbsp;</span>
+          <button type="button" class="btn ghost small" id="saveReflect">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="actions" id="actions">
+      <button type="button" class="btn primary" id="back" disabled>Go back</button>
+      <button type="button" class="btn ghost" id="close" disabled>Close tab</button>
+    </div>
+    <p class="version" id="version"></p>
+  </main>
+  <script src="categories.js"></script>
+  <script src="stats.js"></script>
+  <script src="favicons.js"></script>
+  <script src="blocked.js"></script>
+</body>
+</html>

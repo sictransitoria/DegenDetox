@@ -1,0 +1,237 @@
+# Degen Detox
+
+A personal website blocker for Brave, Chrome, and Edge.
+
+Degen Detox blocks the sites that offer easy dopamine, the quick hits that eat an evening and give nothing back. It focuses on three categories: **gambling** (including prediction markets and sweepstakes casinos), **adult content (pornography)**, and **social media**. You can also add any other site yourself.
+
+When a site is blocked, you don't get a generic "access denied" screen. You see **your own reason** for doing this, in your own words, and you're asked to take three slow breaths before you can leave. The point isn't to punish you. It's to remind you, right when it counts, of the decision you already made.
+
+---
+
+## Features
+
+- **Three built-in categories: Gambling, Adult, and Social media.** Each one has a starter list of well-known sites and an iOS-style on/off switch. All three are **on** by default. See [Categories](#categories).
+- **Keyword blocking for gambling and adult sites.** New or unknown sites are caught when their web address contains words like "casino" or "porn", with care taken to avoid false alarms.
+- **My sites.** Add any other site yourself. It's blocked immediately, with no restart, and stays blocked even if a category is turned off.
+- **Always allow.** A list of sites that skip the category and keyword blocks (for example, a news site that happens to have "poker" in its name). Your own **My sites** blocks still win.
+- **Address clean-up.** Whatever you paste is trimmed to the bare domain. `https://www.Example.com/page?x=1` becomes `example.com`. Text that isn't a real web address is rejected with a short message.
+- **Subdomains are covered.** Blocking `reddit.com` also blocks `old.reddit.com` and every other subdomain. This applies everywhere: categories, My sites, and Always allow.
+- **Embedded content is blocked too.** A blocked site can't sneak in through a frame on another page.
+- **Deliberate undo.** Anything that weakens your blocking takes a 5-second wait and a second click: removing one of your sites, turning a category off, or adding a site to Always allow. Things that make blocking stronger (adding a site, turning a category on, removing from Always allow) are instant.
+- **My why.** Your reason, written once, shown as the headline on every block page.
+- **Breathing pause.** The block page walks you through **3 slow breaths** before you can leave (about 36 seconds). See [The block page](#the-block-page).
+- **Reflection box.** An optional "What are you actually looking for right now?" box on the block page. Your last 50 answers are saved and readable in the popup.
+- **Streak tracker.** Days since your last block, your best streak, a progress bar toward your next milestone, and badges at 1, 3, 7, 30, and 90 days.
+- **Weekly stats.** A chart of blocks per day for the last 7 days (colored by category), your hardest hours, your top blocked sites, and a per-category breakdown.
+- **Site icons.** Sites show their own icon (from your browser's local cache) in your lists, the stats, and the block page. If there isn't one, a colored letter badge is shown instead.
+- **Light and dark mode.** The frosted-glass design follows your system theme.
+- **Full-page view.** Use **Open as full page** at the bottom of the popup for a bigger version of the same screen with every section expanded.
+
+---
+
+## Categories
+
+The lists live in `categories.js`. Every domain also covers its subdomains.
+
+| Category | What it covers | Built-in sites | Keyword blocking |
+| --- | --- | --- | --- |
+| **Gambling** | Sportsbooks, online casinos, poker, daily fantasy and pick'em apps, sweepstakes casinos, crypto casinos, prediction markets | 55 (e.g. DraftKings, FanDuel, BetMGM, Caesars Sportsbook, bet365, PrizePicks, Underdog, Fliff, Bovada, PokerStars, Stake, Chumba, McLuck, High 5, Kalshi, Polymarket, PredictIt, Novig, Sporttrade) | Yes |
+| **Adult** | Porn tube sites, cam sites, creator platforms, and clearly NSFW AI chat/companion sites | 41 (e.g. Pornhub, XVideos, XNXX, xHamster, OnlyFans, Chaturbate, plus several NSFW AI chat sites) | Yes |
+| **Social media** | Feeds and endless scrolling | 13 (Facebook, Instagram, TikTok, X/Twitter, Reddit, Snapchat, Threads, Tumblr, Pinterest) | No |
+
+### Keyword blocking
+
+For **Gambling** and **Adult**, a site is also blocked if its **address** (the part before the first `/`) contains one of these words:
+
+- **Gambling:** casino, sportsbook, sportsbet, betting, gambl (gamble/gambling), poker, roulette, blackjack
+- **Adult:** porn, xxx, nsfw, hentai, camgirl, nudes
+
+To avoid blocking normal sites by accident:
+
+- Only the site's address is checked, not the page path. A news article at `news.com/casino-article` is **not** blocked.
+- Short words that hide inside ordinary names are left out on purpose. "bet" is not used (it's in "alphabet" and "betterhelp"), and "sex" is not used (it's in "Essex", "Middlesex", and "Sussex").
+- If a normal site still gets caught, add it to **Always allow**.
+
+Keyword blocking turns off along with its category.
+
+### Which rule wins
+
+1. **My sites** (your own blocks) always win.
+2. **Always allow** comes next. It overrides category and keyword blocks.
+3. **Categories and keywords** apply to everything else.
+
+So a site that is in both My sites and Always allow stays **blocked**.
+
+### Changing the built-in lists
+
+Edit the `domains` list for a category in `categories.js`, then reload the extension (see below). For a one-off site, it's easier to use **My sites** or **Always allow** in the popup.
+
+---
+
+## The block page
+
+When a blocked site tries to load, you see:
+
+1. **The site's name and icon**, with a tag for its category (Gambling, Adult, Social media) when a category caught it.
+2. **Your why**, in large type. If you haven't written one yet, a short default message is shown.
+3. **The block count and streak.** For example: "Gambling block #3 · Streak before this: 4 days · Best: 9 days."
+4. **A breathing pause.** A glowing circle guides you through 3 breaths:
+   - **Breathe in** for 4 seconds while the circle grows (counting 4, 3, 2, 1),
+   - **Breathe out** for 8 seconds while it shrinks (counting 8 down to 1),
+   - shown as "Breath 1 of 3", "Breath 2 of 3", "Breath 3 of 3".
+   The **Go back** and **Close tab** buttons unlock only after the third exhale, about 36 seconds in total.
+5. **"What are you actually looking for right now?"** An optional box. Type an answer and click **Save**, or just leave; anything you typed is saved when you click Go back or Close tab. Only you ever see it.
+
+A simple page refresh doesn't count as a new block. Blocked content inside a frame on another page shows the reminder only, without the pause.
+
+---
+
+## Streaks and stats
+
+Open the popup (or the full page) to see:
+
+- **Current streak:** days (and hours) since your last block. Before your first block, it counts from when you installed the extension.
+- **Best streak:** your longest stretch without a block.
+- **Progress bar:** a horizontal glass bar that fills from left to right toward your next badge, with labels like "14h / 1 day" and "Next: 3-day badge". Each badge starts a fresh bar (for example, from 3 days to 7 days). After 90 days it stays full and reads "All badges earned".
+- **Milestone badges: 1, 3, 7, 30, 90 days.** Badges you've reached in the current streak light up gold. Badges you reached in a past streak have a dashed outline.
+- **Last 7 days:** a bar chart of blocks per day, each bar split by category color (orange = Gambling, pink = Adult, blue = Social media, gray = My sites). Today is in bold.
+- **Hardest hours:** a 24-hour strip and your top 3 hours for blocks this week.
+- **Top sites:** the 5 sites you were blocked from most this week.
+- **By category:** blocks per category this week and all time.
+- **What I was looking for:** your last 50 answers from the block page, newest first, with the date, site, and category.
+
+Every block is logged with its time, site, and category. The log keeps about 90 days, then older entries drop off automatically.
+
+---
+
+## First run
+
+Right after installing, a short welcome page opens in a new tab:
+
+1. **What it does:** blocking, your reminder, and privacy in three lines.
+2. **Pick categories:** Gambling, Adult, and Social media start on. Switching one off here is instant (outside setup it takes the 5-second confirm).
+3. **Write your why:** with a few optional example prompts to start from.
+4. **How it works when you're tempted:** the breathing pause, the reflection question, and your streak, which starts at install time.
+
+Click **Finish** and the tab closes. If you close it early, the popup shows a gentle **Finish setting up** prompt until you complete it. Updating from an earlier version never shows the welcome page or changes your settings.
+
+---
+
+## Install (Brave)
+
+1. Open Brave and go to `brave://extensions` in the address bar.
+2. Turn on **Developer mode** (the toggle in the top-right corner).
+3. Click **Load unpacked**.
+4. Select this folder: `C:\Users\micha\source\repos\DegenDetox`
+5. Optional: click the puzzle-piece icon in the toolbar and pin **Degen Detox** so it's always one click away.
+6. Test it: visit `kalshi.com`. You should land on the Degen Detox reminder page.
+
+### Chrome and Edge
+
+The steps are the same; only the address changes:
+
+- **Chrome:** `chrome://extensions` → Developer mode (top-right) → Load unpacked → pick the folder.
+- **Edge:** `edge://extensions` → Developer mode (left sidebar) → Load unpacked → pick the folder.
+
+---
+
+## How to use
+
+1. **Write your why.** Click the Degen Detox icon, and in **My why** type the real reason you're doing this. Keep it short and honest; it's what you'll see when you're tempted.
+2. **Check your categories.** Gambling, Adult, and Social media start switched on (green). To turn one off, click its switch, wait out the 5-second countdown, then click **Turn off**. To turn it back on, click the switch once.
+3. **Add your own sites.** Type a site in **My sites** and press **Enter** or click **Add**. You can paste a full link; it's cleaned up for you.
+4. **Allow a site if you need to.** Open **Always allow**, type the site, click **Allow**, wait 5 seconds, then click **Confirm**. To remove it from the list, click **Remove** (instant).
+5. **Remove one of your sites (if you really mean it).** Click **Remove**, wait out the 5-second countdown, then click **Confirm**.
+6. **Check in on your progress.** Your streak sits near the top of the popup; the 7-day chart, hardest hours, top sites, and your reflections are further down.
+
+Your own list starts empty. The categories already cover the common sites, so only add what they miss.
+
+---
+
+## Privacy
+
+- **Everything stays on your computer.** Your sites, why, settings, block log, streaks, and reflections are kept in the browser's local extension storage. Nothing syncs to an account or a server.
+- **No network requests.** The extension doesn't contact any server. There are no analytics, no tracking, no ads, and no fonts, scripts, or images loaded from the internet. The category lists are built in, not downloaded.
+- **Site icons come from your browser, not the internet.** They're read from the browser's own icon cache using its built-in favicon feature (the `favicon` permission). No outside icon service is used. A site you've never visited (which includes most blocked sites) simply gets a letter badge.
+- **About the "read and change data on all websites" warning.** When you load the extension, the browser warns that it can read and change data on all websites. That permission is what lets Degen Detox send a blocked site to the reminder page. The blocking itself is done by the browser's built-in blocking engine (`declarativeNetRequest`). The extension hands the browser a short list of rules and never sees the pages you visit or what's on them. It can't read your pages, passwords, or form data.
+
+---
+
+## File structure
+
+```
+DegenDetox/
+├── manifest.json      Extension settings: name, permissions, popup, block page, icons
+├── categories.js      Built-in Gambling / Adult / Social media site lists and keywords
+├── background.js      Turns My sites, Always allow, and enabled categories into blocking
+│                      rules (at most 7); rebuilds them on install, browser start,
+│                      and whenever something changes
+├── stats.js           Streak, milestone, weekly chart, hours, top sites, and logging math
+├── favicons.js        Site icons from the browser's local cache, with letter fallback
+├── popup.html         The toolbar popup
+├── options.html       The same screen as a full page
+├── popup.js           Streak, switches, My sites, Always allow, My why, stats, reflections
+├── blocked.html       The reminder page shown instead of a blocked site
+├── blocked.js         Your why, breathing pause, reflection box; logs each block
+├── welcome.html       First-run setup page (opens once, on install)
+├── welcome.js         Setup steps: categories, your why, how it works
+├── styles.css         Shared frosted-glass styling, switches, chart, light and dark mode
+├── README.md          This file
+├── PRIVACY.md         Privacy policy (all data local, nothing collected)
+├── CHANGELOG.md       Release notes, starting at 1.0.0
+├── STORE_LISTING.md   Chrome Web Store listing draft, permissions, assets, policy notes
+├── scripts/
+│   └── build-zip.ps1  Builds dist-release\degen-detox-<version>.zip for upload
+└── icons/
+    ├── icon16.png
+    ├── icon32.png
+    ├── icon48.png
+    └── icon128.png
+```
+
+---
+
+## Backup: export and import
+
+On the full page (**Open as full page** in the popup), the **Backup** card has two buttons:
+
+- **Export settings** saves a file like `degen-detox-backup-2026-11-27.json` to your Downloads folder. It includes your sites, Always allow list, category switches, why, streak, stats, and reflections.
+- **Import settings** loads one of those files back in, after a confirmation. Use this when you move the folder or reinstall, because a fresh install starts with empty settings.
+
+The file never leaves your computer unless you move it yourself.
+
+---
+
+## Version and publishing
+
+- The version lives in one place: `"version"` in `manifest.json` (currently **1.0.0**). The small "Degen Detox v1.0.0" line at the bottom of the popup, full page, and block page reads it automatically.
+- To ship an update: raise the version in `manifest.json`, add an entry to `CHANGELOG.md`, then build the upload zip:
+
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File scripts\build-zip.ps1
+  ```
+
+  This creates `dist-release\degen-detox-<version>.zip` with only the files the extension needs (no docs or scripts). Upload that zip in the Chrome Web Store developer dashboard.
+- Store listing text, permission justifications, and asset sizes are in `STORE_LISTING.md`. The privacy policy is in `PRIVACY.md`.
+
+---
+
+## Reloading after changes
+
+The browser doesn't pick up edited files on its own. After changing any file in this folder (including `categories.js`):
+
+1. Go to `brave://extensions` (or `chrome://extensions` / `edge://extensions`).
+2. Find the **Degen Detox** card and click its **Reload** arrow.
+3. Close and reopen the popup, and refresh any open block pages.
+
+Your sites, why, settings, streaks, stats, and reflections are kept across reloads. They're only cleared if you **Remove** the extension entirely, or load it from a different folder (the browser treats that as a new extension). Export a backup first if you plan to do either.
+
+---
+
+## Troubleshooting
+
+- **A site isn't blocked.** Check that its category is switched on and that it isn't in **Always allow**, or add it under **My sites**. Pages that were already open before a change get blocked the next time they load.
+- **A normal site is blocked by mistake.** It probably contains one of the keywords in its address. Add it to **Always allow**.
+- **A site shows a letter instead of its icon.** The browser has no saved icon for it, usually because you haven't visited it (blocked sites never load). That's expected.
+- **"Manifest" or loading errors.** Make sure you selected the `DegenDetox` folder itself (the one containing `manifest.json`), not a folder above it.
+- **The glass looks flat.** The frosted effect needs a recent Chromium-based browser. Brave, Chrome, and Edge all support it.

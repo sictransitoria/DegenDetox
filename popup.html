@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Degen Detox</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="popup">
+  <div class="bg" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
+  <main class="wrap">
+    <header class="glass header">
+      <img src="icons/icon48.png" alt="" class="logo">
+      <div>
+        <h1>Degen Detox</h1>
+        <p class="sub" id="stats">&nbsp;</p>
+      </div>
+    </header>
+
+    <section class="glass setup-card" id="setupCard" hidden>
+      <p><b>Finish setting up.</b> Pick your categories and write your why. It takes a minute.</p>
+      <button type="button" class="btn primary small" id="setupBtn">Continue</button>
+    </section>
+
+    <section class="glass card streak">
+      <div class="streak-main">
+        <div>
+          <span class="label">Current streak</span>
+          <div class="big"><span id="streakDays">0</span> <small id="streakUnit">days</small></div>
+          <p class="sub" id="streakSub">&nbsp;</p>
+        </div>
+        <div class="best">
+          <span class="label">Best</span>
+          <div class="mid"><span id="bestDays">0</span> <small id="bestUnit">days</small></div>
+        </div>
+      </div>
+      <div class="progress" id="streakBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Progress to the next badge">
+        <div class="progress-fill" id="streakFill"></div>
+      </div>
+      <div class="progress-labels"><span id="streakNow">&nbsp;</span><span id="streakNext">&nbsp;</span></div>
+      <div class="badges" id="badges"></div>
+    </section>
+
+    <section class="glass card">
+      <label class="label" for="why">My why</label>
+      <textarea id="why" rows="3" placeholder="Why are you doing this? Your words show up every time a site is blocked."></textarea>
+      <div class="hint" id="whyStatus">&nbsp;</div>
+    </section>
+
+    <section class="glass card">
+      <span class="label">Block categories</span>
+      <ul id="cats" class="cat-list"></ul>
+      <div class="hint">Turning a category off takes a 5-second wait and a confirm.</div>
+    </section>
+
+    <section class="glass card">
+      <label class="label" for="site">My sites <span id="siteCount"></span></label>
+      <form id="addForm" class="add" autocomplete="off">
+        <input id="site" type="text" placeholder="Add a site, e.g. example.com" spellcheck="false">
+        <button type="submit" class="btn primary">Add</button>
+      </form>
+      <div class="hint error" id="addError">&nbsp;</div>
+      <ul id="list" class="list"></ul>
+      <p id="empty" class="empty" hidden>No custom sites yet. The categories above already cover the common ones.</p>
+    </section>
+
+    <section class="glass card">
+      <details class="more" id="allowDetails">
+        <summary>Always allow <span id="allowCount"></span></summary>
+        <p class="hint">Sites here skip the category and keyword blocks. Your own "My sites" blocks still win. Adding takes a 5-second wait and a confirm.</p>
+        <form id="allowForm" class="add" autocomplete="off">
+          <input id="allowSite" type="text" placeholder="Allow a site, e.g. example.com" spellcheck="false">
+          <button type="submit" class="btn ghost" id="allowBtn">Allow</button>
+        </form>
+        <div class="hint" id="allowMsg">&nbsp;</div>
+        <ul id="allowList" class="list"></ul>
+      </details>
+    </section>
+
+    <section class="glass card">
+      <span class="label">Last 7 days <span id="weekTotal"></span></span>
+      <div class="chart" id="chart" role="img" aria-label="Blocks per day for the last 7 days"></div>
+      <div class="legend" id="legend"></div>
+      <details class="more" id="insights">
+        <summary>Hardest hours, top sites, categories</summary>
+        <h3 class="mini">Hardest hours</h3>
+        <div class="hours" id="hourStrip" aria-hidden="true"></div>
+        <div class="hours-axis" aria-hidden="true"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>12 AM</span></div>
+        <ol class="rank" id="topHours"></ol>
+        <h3 class="mini">Top sites</h3>
+        <ol class="rank" id="topSites"></ol>
+        <h3 class="mini">By category</h3>
+        <ul class="rank" id="catBreakdown"></ul>
+      </details>
+    </section>
+
+    <section class="glass card">
+      <details class="more" id="reflDetails">
+        <summary>What I was looking for <span id="reflCount"></span></summary>
+        <ul class="refl" id="reflections"></ul>
+        <p class="empty" id="reflEmpty">Nothing yet. Answers you write on the block page show up here.</p>
+      </details>
+    </section>
+
+    <section class="glass card page-only">
+      <span class="label">Backup</span>
+      <p class="hint">Save your sites, why, settings, streak, stats, and reflections to a file, or load them back in.</p>
+      <div class="add">
+        <button type="button" class="btn ghost" id="exportBtn">Export settings</button>
+        <button type="button" class="btn ghost" id="importBtn">Import settings</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+      </div>
+      <div class="hint" id="backupMsg">&nbsp;</div>
+    </section>
+
+    <footer class="foot"><a href="#" id="openOptions">Open as full page</a></footer>
+    <p class="version" id="version"></p>
+  </main>
+  <script src="categories.js"></script>
+  <script src="stats.js"></script>
+  <script src="favicons.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
