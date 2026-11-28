@@ -12,16 +12,16 @@ When a site is blocked, you don't get a generic "access denied" screen. You see 
 
 - **Three built-in categories: Gambling, Adult, and Social media.** Each one has a starter list of well-known sites and an iOS-style on/off switch. All three are **on** by default. See [Categories](#categories).
 - **Keyword blocking for gambling and adult sites.** New or unknown sites are caught when their web address contains words like "casino" or "porn", with care taken to avoid false alarms.
-- **My sites.** Add any other site yourself. It's blocked immediately, with no restart, and stays blocked even if a category is turned off.
-- **Always allow.** A list of sites that skip the category and keyword blocks (for example, a news site that happens to have "poker" in its name). Your own **My sites** blocks still win.
+- **My sites.** Add any other site yourself. It's blocked immediately, with no restart, and stays blocked even if a category is turned off. Any tabs you already have open on that site are sent to the block page right away.
+- **Always allow.** A list of sites that skip the category and keyword blocks (for example, a news site that happens to have "poker" in its name). Your own **My sites** blocks still win. Removing a site from this list also sends open tabs to the block page if a block applies again.
 - **Address clean-up.** Whatever you paste is trimmed to the bare domain. `https://www.Example.com/page?x=1` becomes `example.com`. Text that isn't a real web address is rejected with a short message.
 - **Subdomains are covered.** Blocking `reddit.com` also blocks `old.reddit.com` and every other subdomain. This applies everywhere: categories, My sites, and Always allow.
 - **Embedded content is blocked too.** A blocked site can't sneak in through a frame on another page.
-- **Deliberate undo.** Anything that weakens your blocking takes a 5-second wait and a second click: removing one of your sites, turning a category off, or adding a site to Always allow. Things that make blocking stronger (adding a site, turning a category on, removing from Always allow) are instant.
+- **Deliberate undo.** Anything that weakens your blocking takes a 5-second wait and a second click: removing one of your sites, turning a category off, or adding a site to Always allow. Things that make blocking stronger (adding a site, turning a category on, removing from Always allow) are instant, including any tabs you already have open.
 - **My why.** Your reason, written once, shown as the headline on every block page.
 - **Breathing pause.** The block page walks you through **3 slow breaths** before you can leave (about 36 seconds). See [The block page](#the-block-page).
 - **Reflection box.** An optional "What are you actually looking for right now?" box on the block page. Your last 50 answers are saved and readable in the popup.
-- **Streak tracker.** Days since your last block, your best streak, a progress bar toward your next milestone, and badges at 1, 3, 7, 30, and 90 days.
+- **Streak tracker.** Days since your last block, your best streak, a progress bar toward your next milestone, and badges at 1, 3, 7, 30, and 90 days. Earned badges have a gentle glow. The first time you earn one, the next time you open the popup or full page it celebrates with a short confetti burst, a pop on the badge, and a message like "3-day badge earned!".
 - **Weekly stats.** A chart of blocks per day for the last 7 days (colored by category), your hardest hours, your top blocked sites, and a per-category breakdown.
 - **Site icons.** Sites show their own icon (from your browser's local cache) in your lists, the stats, and the block page. If there isn't one, a colored letter badge is shown instead.
 - **Light and dark mode.** The frosted-glass design follows your system theme.
@@ -93,7 +93,7 @@ Open the popup (or the full page) to see:
 - **Current streak:** days (and hours) since your last block. Before your first block, it counts from when you installed the extension.
 - **Best streak:** your longest stretch without a block.
 - **Progress bar:** a horizontal glass bar that fills from left to right toward your next badge, with labels like "14h / 1 day" and "Next: 3-day badge". Each badge starts a fresh bar (for example, from 3 days to 7 days). After 90 days it stays full and reads "All badges earned".
-- **Milestone badges: 1, 3, 7, 30, 90 days.** Badges you've reached in the current streak light up gold. Badges you reached in a past streak have a dashed outline.
+- **Milestone badges: 1, 3, 7, 30, 90 days.** Badges you've reached in the current streak light up gold with a soft glow. Badges you reached in a past streak have a dashed outline. The first time you earn a badge, the next time you open the popup or full page you'll get a short celebration (confetti, a pop on the badge, and a message like "3-day badge earned!"). Each celebration plays once for that streak; if the streak resets and you earn the badge again, it celebrates again. If you prefer reduced motion, you get a static highlight instead of motion.
 - **Last 7 days:** a bar chart of blocks per day, each bar split by category color (orange = Gambling, pink = Adult, blue = Social media, gray = My sites). Today is in bold.
 - **Hardest hours:** a 24-hour strip and your top 3 hours for blocks this week.
 - **Top sites:** the 5 sites you were blocked from most this week.
@@ -163,9 +163,11 @@ Your own list starts empty. The categories already cover the common sites, so on
 DegenDetox/
 ├── manifest.json      Extension settings: name, permissions, popup, block page, icons
 ├── categories.js      Built-in Gambling / Adult / Social media site lists and keywords
+├── match.js           Shared URL matching for blocking rules and open tabs
 ├── background.js      Turns My sites, Always allow, and enabled categories into blocking
 │                      rules (at most 7); rebuilds them on install, browser start,
-│                      and whenever something changes
+│                      and whenever something changes; then sends newly blocked
+│                      open tabs to the block page
 ├── stats.js           Streak, milestone, weekly chart, hours, top sites, and logging math
 ├── favicons.js        Site icons from the browser's local cache, with letter fallback
 ├── popup.html         The toolbar popup
@@ -181,7 +183,8 @@ DegenDetox/
 ├── CHANGELOG.md       Release notes, starting at 1.0.0
 ├── STORE_LISTING.md   Chrome Web Store listing draft, permissions, assets, policy notes
 ├── scripts/
-│   └── build-zip.ps1  Builds dist-release\degen-detox-<version>.zip for upload
+│   ├── build-zip.ps1  Builds dist-release\degen-detox-<version>.zip for upload
+│   └── check-v103.js  Checks URL matching and badge celebration logic
 └── icons/
     ├── icon16.png
     ├── icon32.png
@@ -204,7 +207,7 @@ The file never leaves your computer unless you move it yourself.
 
 ## Version and publishing
 
-- The version lives in one place: `"version"` in `manifest.json` (currently **1.0.0**). The small "Degen Detox v1.0.0" line at the bottom of the popup, full page, and block page reads it automatically.
+- The version lives in one place: `"version"` in `manifest.json` (currently **1.0.3**). The small "Degen Detox v1.0.3" line at the bottom of the popup, full page, and block page reads it automatically.
 - To ship an update: raise the version in `manifest.json`, add an entry to `CHANGELOG.md`, then build the upload zip:
 
   ```powershell

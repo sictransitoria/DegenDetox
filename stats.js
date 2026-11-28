@@ -165,7 +165,36 @@ function ddByCategory(entries) {
   return counts;
 }
 
+
+// Badges that should celebrate the next time the popup or full page opens.
+// Each badge plays once per streak. A missing record means an upgrade from an
+// older version: already-reached badges are marked shown, not celebrated.
+// After a streak reset (a new start time), previously shown celebrations can play again.
+function ddPendingBadgeCelebrations(data, now = Date.now()) {
+  const s = ddStreak(data, now);
+  const start = data.lastBlockAt || data.since || 0;
+  const reached = s.milestones.filter((m) => m.reached).map((m) => m.days);
+  if (!data.badgeCelebrations || typeof data.badgeCelebrations !== "object") {
+    return { start, shown: reached.slice(), pending: [], seed: true };
+  }
+  const same = data.badgeCelebrations.start === start;
+  const prevShown = same && Array.isArray(data.badgeCelebrations.shown)
+    ? data.badgeCelebrations.shown.filter((d) => reached.includes(d))
+    : [];
+  const pending = reached.filter((d) => !prevShown.includes(d));
+  return { start, shown: prevShown, pending, seed: false };
+}
+
+function ddBadgeCelebrationMessage(days) {
+  if (!days || !days.length) return "";
+  if (days.length === 1) return `${days[0]}-day badge earned!`;
+  const labels = days.map((d) => `${d}-day`);
+  const last = labels.pop();
+  return `${labels.join(", ")} and ${last} badges earned!`;
+}
+
 if (typeof module !== "undefined" && module.exports) {
   module.exports = { ddStreak, ddNextMilestone, ddShortDuration, ddFormatDuration, ddRecordBlock, ddAddReflection, ddLastDays, ddEntriesSince,
-    ddHours, ddTopHours, ddTopSites, ddByCategory, ddHourLabel, DD_DAY, DD_LOG_KEEP_MS, DD_REFLECTIONS_MAX };
+    ddHours, ddTopHours, ddTopSites, ddByCategory, ddHourLabel, ddPendingBadgeCelebrations, ddBadgeCelebrationMessage,
+    DD_DAY, DD_MILESTONES, DD_LOG_KEEP_MS, DD_REFLECTIONS_MAX };
 }

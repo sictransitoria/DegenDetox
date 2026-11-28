@@ -124,7 +124,88 @@ function renderStreak(data) {
       : m.everReached ? `Reached before (best streak)` : `${m.days}-day milestone`;
     wrap.append(badge);
   }
+  maybeCelebrateBadges(data, wrap);
 }
+
+function prefersReducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+let celebratedKey = "";
+
+function maybeCelebrateBadges(data, wrap) {
+  const result = ddPendingBadgeCelebrations(data);
+  if (result.seed || result.pending.length) {
+    chrome.storage.local.set({
+      badgeCelebrations: { start: result.start, shown: [...result.shown, ...result.pending] }
+    });
+  }
+  if (!result.pending.length) return;
+  const key = `${result.start}:${result.pending.join(",")}`;
+  if (celebratedKey === key) return;
+  celebratedKey = key;
+  playBadgeCelebration(result.pending, wrap);
+}
+
+function playBadgeCelebration(days, wrap) {
+  const reduced = prefersReducedMotion();
+  for (const d of days) {
+    const badge = [...wrap.querySelectorAll(".badge")].find((el) => el.querySelector("b") && el.querySelector("b").textContent === String(d));
+    if (badge) badge.classList.add(reduced ? "just-earned" : "pop");
+  }
+  const toast = $("badgeToast");
+  if (toast) {
+    toast.hidden = false;
+    toast.textContent = ddBadgeCelebrationMessage(days);
+    clearTimeout(toast._hide);
+    toast._hide = setTimeout(() => { toast.hidden = true; }, 3500);
+  }
+  if (!reduced) burstConfetti(wrap.closest(".streak") || wrap);
+}
+
+function burstConfetti(root) {
+  const existing = root.querySelector(".confetti-burst");
+  if (existing) existing.remove();
+  const layer = el("div", "confetti-burst");
+  layer.setAttribute("aria-hidden", "true");
+  const colors = ["#ffd60a", "#ff9f0a", "#0a84ff", "#5e5ce6", "#64d2ff", "#ff375f", "#ffffff"];
+  const n = 28;
+  for (let i = 0; i < n; i++) {
+    const piece = el("i", "confetti-piece");
+    const angle = (i / n) * 360 + (Math.random() * 24 - 12);
+    const dist = 46 + Math.random() * 70;
+    const rad = (angle * Math.PI) / 180;
+    piece.style.setProperty("--dx", `${Math.cos(rad) * dist}px`);
+    piece.style.setProperty("--dy", `${Math.sin(rad) * dist - 16}px`);
+    piece.style.setProperty("--rot", `${180 + Math.random() * 400}deg`);
+    piece.style.setProperty("--delay", `${Math.random() * 80}ms`);
+    piece.style.background = colors[i % colors.length];
+    piece.style.left = `${48 + Math.random() * 8}%`;
+    piece.style.top = `${62 + Math.random() * 10}%`;
+    layer.append(piece);
+  }
+  root.append(layer);
+  setTimeout(() => layer.remove(), 1400);
+}
+
+// Console-only preview. Nothing is shown in the UI.
+// On the full page, right-click, Inspect, then in the console run: ddPreviewBadgeCelebration(3)
+globalThis.ddPreviewBadgeCelebration = function (days) {
+  const wrap = $("badges");
+  if (!wrap) return;
+  const list = (Array.isArray(days) ? days : [days == null ? 3 : days])
+    .map(Number)
+    .filter((d) => DD_MILESTONES.includes(d));
+  if (!list.length) list.push(3);
+  for (const d of list) {
+    const badge = [...wrap.querySelectorAll(".badge")].find((el) => el.querySelector("b") && el.querySelector("b").textContent === String(d));
+    if (badge && !badge.classList.contains("on")) {
+      badge.classList.add("on");
+      badge.classList.remove("was");
+    }
+  }
+  playBadgeCelebration(list, wrap);
+};
 
 /* ---------- Weekly stats ---------- */
 
@@ -235,7 +316,8 @@ function renderReflections(data) {
 }
 
 const INSIGHT_DEFAULTS = {
-  blockCount: 0, since: 0, blocksByCategory: {}, blockLog: [], lastBlockAt: 0, bestStreakMs: 0, reflections: []
+  blockCount: 0, since: 0, blocksByCategory: {}, blockLog: [], lastBlockAt: 0, bestStreakMs: 0, reflections: [],
+  badgeCelebrations: null
 };
 
 function refreshInsights() {
@@ -451,7 +533,7 @@ $("why").addEventListener("input", () => {
 const BACKUP_KEYS = {
   sites: "array", allowSites: "array", categories: "object", why: "string",
   blockCount: "number", blocksByCategory: "object", blockLog: "array", lastBlockAt: "number",
-  bestStreakMs: "number", since: "number", reflections: "array"
+  bestStreakMs: "number", since: "number", reflections: "array", badgeCelebrations: "object"
 };
 
 $("exportBtn").addEventListener("click", async () => {

@@ -297,12 +297,77 @@ body.blocked { display: grid; place-items: center; padding: 24px; }
 .badge b { font-size: 15px; line-height: 1.1; }
 .badge small { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; }
 .badge.on {
+  position: relative;
+  overflow: hidden;
   background: linear-gradient(145deg, #ffd60a, #ff9f0a);
   color: #3a2500;
   border-color: rgba(255, 255, 255, 0.6);
-  box-shadow: 0 4px 14px rgba(255, 159, 10, 0.35);
+  box-shadow: 0 4px 14px rgba(255, 159, 10, 0.35), 0 0 18px rgba(255, 214, 10, 0.55);
+}
+.badge.on::after {
+  content: "";
+  position: absolute;
+  inset: -30% -70%;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.65) 50%, transparent 65%);
+  animation: badge-shimmer 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes badge-shimmer {
+  from { transform: translateX(-30%); }
+  to   { transform: translateX(30%); }
+}
+.badge.pop { animation: badge-pop 0.7s cubic-bezier(0.2, 1.4, 0.3, 1); }
+@keyframes badge-pop {
+  0%   { transform: scale(0.55); }
+  55%  { transform: scale(1.12); }
+  80%  { transform: scale(0.96); }
+  100% { transform: scale(1); }
+}
+.badge.just-earned {
+  box-shadow: 0 0 0 2px rgba(255, 214, 10, 0.95), 0 4px 14px rgba(255, 159, 10, 0.35), 0 0 18px rgba(255, 214, 10, 0.55);
 }
 .badge.was { border-style: dashed; border-color: #ff9f0a; color: var(--text); }
+.badge-toast {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 650;
+  color: #3a2500;
+  background: linear-gradient(145deg, rgba(255, 214, 10, 0.72), rgba(255, 159, 10, 0.55));
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(255, 159, 10, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+  animation: toast-in 0.35s ease both;
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+.streak .confetti-burst {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 2;
+}
+.confetti-piece {
+  position: absolute;
+  width: 7px;
+  height: 10px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: confetti-fly 0.95s ease-out forwards;
+  animation-delay: var(--delay, 0ms);
+}
+@keyframes confetti-fly {
+  0%   { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
+  80%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(0.6); }
+}
 
 /* ---------- Weekly chart (pure CSS bars) ---------- */
 .chart { display: flex; gap: 8px; align-items: stretch; height: 120px; margin-top: 4px; }
@@ -411,6 +476,13 @@ body.page .refl { max-height: none; }
 @media (prefers-reduced-motion: reduce) {
   .breath-orb.breathing { animation: none; transform: scale(0.8); }
   .cat-row, .badge, .seg, details.more[open] > :not(summary) { animation: none !important; transition: none !important; }
+  .badge.on::after {
+    animation: none !important;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.45), transparent 70%);
+  }
+  .badge-toast { animation: none !important; }
+  .confetti-burst { display: none !important; }
 }
 /* Breathing pause v2: JS sets the transition length (4s in, 8s out) and toggles .grow */
 .breath-orb { transition-property: transform; transition-timing-function: ease-in-out; transition-duration: 4s; }

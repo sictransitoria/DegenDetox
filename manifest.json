@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Degen Detox",
   "short_name": "Degen Detox",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Block gambling, porn, and social media sites, plus your own list, and see your own reason why every time.",
   "minimum_chrome_version": "104",
   "permissions": ["declarativeNetRequest", "storage", "favicon"],

@@ -18,3 +18,5 @@ desktop.ini
 node_modules/
 *.log
 *.bak
+# Changelog (kept local only)
+CHANGELOG.md

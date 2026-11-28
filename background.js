@@ -6,8 +6,10 @@
 //     categories that have keywords                                               priority 1
 // The highest priority wins, so: My sites block > Always allow > categories.
 // That is at most 7 dynamic rules, far under the browser's limits.
+// After rules are updated, any already-open tabs that are now blocked are
+// sent to the block page right away (same URL the network rule would use).
 
-importScripts("categories.js");
+importScripts("categories.js", "match.js");
 
 const DEFAULT_SITES = []; // My sites starts empty; the categories cover the common sites.
 const DEFAULT_CATEGORIES = { gambling: true, adult: true, social: true };
@@ -19,11 +21,6 @@ function redirect(cat) {
   const base = chrome.runtime.getURL(BLOCK_PAGE);
   // \1 = the host that was requested, so the block page can show it.
   return { type: "redirect", redirect: { regexSubstitution: base + "?site=\\1" + (cat ? "&cat=" + cat : "") } };
-}
-
-function keywordRegex(words) {
-  const alt = words.map((w) => w.replace(/[^a-z0-9-]/g, "")).filter(Boolean).join("|");
-  return "^https?://([^/?#:]*(?:" + alt + ")[^/?#:]*)(?:[/?#:].*)?$";
 }
 
 function buildRules(sites, categories, includeKeywords = true, allowSites = []) {
@@ -61,7 +58,7 @@ function buildRules(sites, categories, includeKeywords = true, allowSites = []) 
         id: baseId + 1,
         priority: 1,
         action: redirect(key),
-        condition: { regexFilter: keywordRegex(cat.keywords), resourceTypes: RESOURCE_TYPES }
+        condition: { regexFilter: ddKeywordRegex(cat.keywords), resourceTypes: RESOURCE_TYPES }
       });
     }
   });
@@ -85,12 +82,44 @@ async function applyRules(addRules) {
   });
 }
 
+// Move already-open tabs to the block page once a site becomes blocked.
+// tab.url is available because of <all_urls> host access (no "tabs" permission).
+// chrome://, extension pages, and tabs already on blocked.html are left alone.
+async function redirectBlockedTabs(state) {
+  const blockPage = chrome.runtime.getURL(BLOCK_PAGE);
+  let tabs = [];
+  try {
+    tabs = await chrome.tabs.query({});
+  } catch (err) {
+    console.error("Degen Detox: couldn't read open tabs", err);
+    return;
+  }
+  for (const tab of tabs) {
+    if (tab.id == null) continue;
+    const url = tab.url || tab.pendingUrl || "";
+    if (!ddIsRedirectableUrl(url, blockPage)) continue;
+    const hit = ddMatchBlock(url, state);
+    if (!hit) continue;
+    const dest = ddBlockedPageUrl(blockPage, hit);
+    try {
+      await chrome.tabs.update(tab.id, { url: dest });
+    } catch (_) {
+      try {
+        await chrome.tabs.reload(tab.id);
+      } catch (err) {
+        console.error("Degen Detox: couldn't move blocked tab", err);
+      }
+    }
+  }
+}
+
 let queue = Promise.resolve();
 
 function syncRules() {
   queue = queue
     .then(async () => {
       const { sites, categories, allowSites } = await readState();
+      const state = { sites, categories, allowSites };
       try {
         await applyRules(buildRules(sites, categories, true, allowSites));
       } catch (err) {
@@ -98,6 +127,7 @@ function syncRules() {
         console.error("Degen Detox: rule sync failed, retrying without keyword rules", err);
         await applyRules(buildRules(sites, categories, false, allowSites));
       }
+      await redirectBlockedTabs(state);
     })
     .catch((err) => console.error("Degen Detox: rule sync failed", err));
   return queue;
