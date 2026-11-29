@@ -6,7 +6,17 @@ const FALLBACK_WHY =
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
-const site = (params.get("site") || "").toLowerCase().replace(/^www\d*\./, "").slice(0, 253);
+
+function siteFromParams() {
+  let raw = (params.get("site") || "").trim();
+  if (/^https?:\/\//i.test(raw)) {
+    try { raw = new URL(raw).hostname; } catch (_) { /* keep raw */ }
+  }
+  raw = raw.toLowerCase().replace(/\.$/, "").replace(/:\d+$/, "").replace(/^www\d*\./, "");
+  return raw.slice(0, 253);
+}
+
+const site = siteFromParams();
 const catKey = params.get("cat") || "";
 const category = Object.prototype.hasOwnProperty.call(DD_CATEGORIES, catKey) ? DD_CATEGORIES[catKey] : null;
 const statKey = category ? catKey : "custom";
@@ -16,6 +26,9 @@ if (site) {
   $("site").textContent = site;
   $("site").before(ddFavicon(site, 22));
   document.title = `${site} is blocked - Degen Detox`;
+} else {
+  $("site").textContent = "This site";
+  document.title = "This site is blocked - Degen Detox";
 }
 if (category) {
   $("cat").textContent = category.name;

@@ -17,6 +17,10 @@
       </div>
     </header>
 
+    <section class="glass card block-tab popup-only" id="blockTabRow" hidden>
+      <button type="button" class="btn primary" id="blockTabBtn">Block this site</button>
+    </section>
+
     <section class="glass setup-card" id="setupCard" hidden>
       <p><b>Finish setting up.</b> Pick your categories and write your why. It takes a minute.</p>
       <button type="button" class="btn primary small" id="setupBtn">Continue</button>
@@ -51,7 +55,7 @@
     <section class="glass card">
       <span class="label">Block categories</span>
       <ul id="cats" class="cat-list"></ul>
-      <div class="hint">Turning a category off takes a 5-second wait and a confirm.</div>
+      <div class="hint">Turning a category off, or removing an extra keyword, takes a 5-second wait and a confirm. You can add extra keywords under each category.</div>
     </section>
 
     <section class="glass card">
@@ -77,6 +81,16 @@
         <ul id="allowList" class="list"></ul>
       </details>
     </section>
+
+    <section class="glass card">
+      <label class="label" for="testSite">Test a site</label>
+      <form id="testForm" class="add" autocomplete="off">
+        <input id="testSite" type="text" placeholder="Paste an address, e.g. example.com" spellcheck="false">
+        <button type="submit" class="btn ghost" id="testBtn">Test</button>
+      </form>
+      <div class="hint" id="testResult" role="status" aria-live="polite">&nbsp;</div>
+    </section>
+
 
     <section class="glass card">
       <span class="label">Last 7 days <span id="weekTotal"></span></span>
@@ -118,6 +132,7 @@
     <p class="version" id="version"></p>
   </main>
   <script src="categories.js"></script>
+  <script src="match.js"></script>
   <script src="stats.js"></script>
   <script src="favicons.js"></script>
   <script src="popup.js"></script>

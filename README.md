@@ -11,13 +11,14 @@ When a site is blocked, you don't get a generic "access denied" screen. You see 
 ## Features
 
 - **Three built-in categories: Gambling, Adult, and Social media.** Each one has a starter list of well-known sites and an iOS-style on/off switch. All three are **on** by default. See [Categories](#categories).
-- **Keyword blocking for gambling and adult sites.** New or unknown sites are caught when their web address contains words like "casino" or "porn", with care taken to avoid false alarms.
-- **My sites.** Add any other site yourself. It's blocked immediately, with no restart, and stays blocked even if a category is turned off. Any tabs you already have open on that site are sent to the block page right away.
+- **Keyword blocking.** New or unknown sites are caught when their web address contains words like "casino" or "porn", with care taken to avoid false alarms. You can also add your own **Extra keywords** under each category, including Social media.
+- **My sites.** Add any other site yourself. It's blocked immediately, with no restart, and stays blocked even if a category is turned off. Any tabs you already have open on that site are sent to the block page right away. In the popup, **Block this site** sits at the top and adds the site you're looking at in one click (it hides itself on browser pages like `brave://` and on the block page, and shows **Already blocked** when the site is already covered).
 - **Always allow.** A list of sites that skip the category and keyword blocks (for example, a news site that happens to have "poker" in its name). Your own **My sites** blocks still win. Removing a site from this list also sends open tabs to the block page if a block applies again.
+- **Test a site.** Paste any address in the popup or full page to see, in plain English, whether it would be blocked and why (your lists, a category, a keyword, or a category that's currently off).
 - **Address clean-up.** Whatever you paste is trimmed to the bare domain. `https://www.Example.com/page?x=1` becomes `example.com`. Text that isn't a real web address is rejected with a short message.
 - **Subdomains are covered.** Blocking `reddit.com` also blocks `old.reddit.com` and every other subdomain. This applies everywhere: categories, My sites, and Always allow.
 - **Embedded content is blocked too.** A blocked site can't sneak in through a frame on another page.
-- **Deliberate undo.** Anything that weakens your blocking takes a 5-second wait and a second click: removing one of your sites, turning a category off, or adding a site to Always allow. Things that make blocking stronger (adding a site, turning a category on, removing from Always allow) are instant, including any tabs you already have open.
+- **Deliberate undo.** Anything that weakens your blocking takes a 5-second wait and a second click: removing one of your sites, turning a category off, removing an extra keyword, or adding a site to Always allow. Things that make blocking stronger (adding a site or keyword, turning a category on, removing from Always allow) are instant, including any tabs you already have open.
 - **My why.** Your reason, written once, shown as the headline on every block page.
 - **Breathing pause.** The block page walks you through **3 slow breaths** before you can leave (about 36 seconds). See [The block page](#the-block-page).
 - **Reflection box.** An optional "What are you actually looking for right now?" box on the block page. Your last 50 answers are saved and readable in the popup.
@@ -33,26 +34,31 @@ When a site is blocked, you don't get a generic "access denied" screen. You see 
 
 The lists live in `categories.js`. Every domain also covers its subdomains.
 
-| Category | What it covers | Built-in sites | Keyword blocking |
+| Category | What it covers | Built-in sites | Built-in keywords |
 | --- | --- | --- | --- |
-| **Gambling** | Sportsbooks, online casinos, poker, daily fantasy and pick'em apps, sweepstakes casinos, crypto casinos, prediction markets | 55 (e.g. DraftKings, FanDuel, BetMGM, Caesars Sportsbook, bet365, PrizePicks, Underdog, Fliff, Bovada, PokerStars, Stake, Chumba, McLuck, High 5, Kalshi, Polymarket, PredictIt, Novig, Sporttrade) | Yes |
-| **Adult** | Porn tube sites, cam sites, creator platforms, and clearly NSFW AI chat/companion sites | 41 (e.g. Pornhub, XVideos, XNXX, xHamster, OnlyFans, Chaturbate, plus several NSFW AI chat sites) | Yes |
-| **Social media** | Feeds and endless scrolling | 13 (Facebook, Instagram, TikTok, X/Twitter, Reddit, Snapchat, Threads, Tumblr, Pinterest) | No |
+| **Gambling** | Sportsbooks, online casinos, poker, daily fantasy and pick'em apps, sweepstakes casinos, crypto casinos, prediction markets | 80 (e.g. DraftKings, FanDuel, BetMGM, Caesars Sportsbook, bet365, PrizePicks, Underdog, Fliff, Bovada, PokerStars, Stake, Chumba, McLuck, High 5, Kalshi, Polymarket, PredictIt, plus more sportsbooks, sweepstakes casinos, and prediction markets) | Yes (16) |
+| **Adult** | Porn tube sites, cam sites, creator platforms, hentai and image boards, and clearly NSFW AI chat/companion sites | 120 (e.g. Pornhub, XVideos, XNXX, xHamster, OnlyFans, Chaturbate, plus many more tube, cam, creator, hentai, and NSFW AI sites) | Yes (46) |
+| **Social media** | Feeds and endless scrolling | 13 (Facebook, Instagram, TikTok, X/Twitter, Reddit, Snapchat, Threads, Tumblr, Pinterest) | None built in; you can add your own |
 
 ### Keyword blocking
 
-For **Gambling** and **Adult**, a site is also blocked if its **address** (the part before the first `/`) contains one of these words:
+A site is also blocked if its **address** (the part before the first `/`) contains a keyword for an enabled category. The popup and full page keep the built-in keywords (read-only) behind a **Built-in keywords** header you can expand, and let you add **Extra keywords** of your own. Extra keywords stay visible.
 
-- **Gambling:** casino, sportsbook, sportsbet, betting, gambl (gamble/gambling), poker, roulette, blackjack
-- **Adult:** porn, xxx, nsfw, hentai, camgirl, nudes
+Built-in highlights:
+
+- **Gambling:** casino, sportsbook, sportsbet, betting, gambl (gamble/gambling), poker, roulette, blackjack, slots, bingo, sweepstake, wager, lotto, lottery, bookie, parlay
+- **Adult:** porn, porno, xxx, nsfw, hentai, camgirl, nude/nudes, plus distinctive names and compounds like xnxx, xvideo, onlyfans, camsex, sexcam, adultcam, erotic, fetish, escort, rule34, and others listed in the extension
+- **Social media:** no built-in keywords, but you can add your own under that category
+
+To add a keyword, type it under the category and click Add. It takes effect immediately, including any tabs you already have open. A keyword must be at least 3 characters and can only use letters, numbers, and dashes. If it would also block a well-known normal site (for example, adding "sex" would catch Essex), you'll see a warning and can choose Add anyway. Removing an extra keyword takes a 5-second wait and a confirm.
 
 To avoid blocking normal sites by accident:
 
 - Only the site's address is checked, not the page path. A news article at `news.com/casino-article` is **not** blocked.
-- Short words that hide inside ordinary names are left out on purpose. "bet" is not used (it's in "alphabet" and "betterhelp"), and "sex" is not used (it's in "Essex", "Middlesex", and "Sussex").
+- Short words that hide inside ordinary names are left out of the built-in lists on purpose. "bet" is not used (it's in "alphabet" and "betterhelp"), and "sex" is not used (it's in "Essex", "Middlesex", and "Sussex").
 - If a normal site still gets caught, add it to **Always allow**.
 
-Keyword blocking turns off along with its category.
+Keyword blocking turns off along with its category. Your extra keywords are saved and included in Export/Import.
 
 ### Which rule wins
 
@@ -64,7 +70,7 @@ So a site that is in both My sites and Always allow stays **blocked**.
 
 ### Changing the built-in lists
 
-Edit the `domains` list for a category in `categories.js`, then reload the extension (see below). For a one-off site, it's easier to use **My sites** or **Always allow** in the popup.
+Edit the `domains` or `keywords` list for a category in `categories.js`, then reload the extension (see below). For a one-off site, use **My sites** or **Always allow** in the popup. For a word you keep seeing in new site addresses, add it as an **Extra keyword** under that category.
 
 ---
 
@@ -139,10 +145,11 @@ The steps are the same; only the address changes:
 
 1. **Write your why.** Click the Degen Detox icon, and in **My why** type the real reason you're doing this. Keep it short and honest; it's what you'll see when you're tempted.
 2. **Check your categories.** Gambling, Adult, and Social media start switched on (green). To turn one off, click its switch, wait out the 5-second countdown, then click **Turn off**. To turn it back on, click the switch once.
-3. **Add your own sites.** Type a site in **My sites** and press **Enter** or click **Add**. You can paste a full link; it's cleaned up for you.
+3. **Add your own sites.** Type a site in **My sites** and press **Enter** or click **Add**. You can paste a full link; it's cleaned up for you. In the popup, you can also click **Block this site** at the top to add the tab you're on.
 4. **Allow a site if you need to.** Open **Always allow**, type the site, click **Allow**, wait 5 seconds, then click **Confirm**. To remove it from the list, click **Remove** (instant).
-5. **Remove one of your sites (if you really mean it).** Click **Remove**, wait out the 5-second countdown, then click **Confirm**.
-6. **Check in on your progress.** Your streak sits near the top of the popup; the 7-day chart, hardest hours, top sites, and your reflections are further down.
+5. **Test an address.** Paste a link or domain into **Test a site** and click **Test** to see whether it would be blocked and why.
+6. **Remove one of your sites (if you really mean it).** Click **Remove**, wait out the 5-second countdown, then click **Confirm**.
+7. **Check in on your progress.** Your streak sits near the top of the popup; the 7-day chart, hardest hours, top sites, and your reflections are further down.
 
 Your own list starts empty. The categories already cover the common sites, so only add what they miss.
 
@@ -164,15 +171,15 @@ DegenDetox/
 ├── manifest.json      Extension settings: name, permissions, popup, block page, icons
 ├── categories.js      Built-in Gambling / Adult / Social media site lists and keywords
 ├── match.js           Shared URL matching for blocking rules and open tabs
-├── background.js      Turns My sites, Always allow, and enabled categories into blocking
-│                      rules (at most 7); rebuilds them on install, browser start,
+├── background.js      Turns My sites, Always allow, enabled categories, and keywords
+│                      into blocking rules; rebuilds them on install, browser start,
 │                      and whenever something changes; then sends newly blocked
 │                      open tabs to the block page
 ├── stats.js           Streak, milestone, weekly chart, hours, top sites, and logging math
 ├── favicons.js        Site icons from the browser's local cache, with letter fallback
 ├── popup.html         The toolbar popup
 ├── options.html       The same screen as a full page
-├── popup.js           Streak, switches, My sites, Always allow, My why, stats, reflections
+├── popup.js           Streak, switches, My sites, Block this site, Test a site, Always allow, My why, stats, reflections
 ├── blocked.html       The reminder page shown instead of a blocked site
 ├── blocked.js         Your why, breathing pause, reflection box; logs each block
 ├── welcome.html       First-run setup page (opens once, on install)
@@ -184,7 +191,8 @@ DegenDetox/
 ├── STORE_LISTING.md   Chrome Web Store listing draft, permissions, assets, policy notes
 ├── scripts/
 │   ├── build-zip.ps1  Builds dist-release\degen-detox-<version>.zip for upload
-│   └── check-v103.js  Checks URL matching and badge celebration logic
+│   ├── check-v103.js  Checks URL matching and badge celebration logic
+│   └── check-v104.js  Checks keyword matching, false positives, and regex validity
 └── icons/
     ├── icon16.png
     ├── icon32.png
@@ -198,7 +206,7 @@ DegenDetox/
 
 On the full page (**Open as full page** in the popup), the **Backup** card has two buttons:
 
-- **Export settings** saves a file like `degen-detox-backup-2026-11-27.json` to your Downloads folder. It includes your sites, Always allow list, category switches, why, streak, stats, and reflections.
+- **Export settings** saves a file like `degen-detox-backup-2026-11-28.json` to your Downloads folder. It includes your sites, Always allow list, category switches, extra keywords, why, streak, stats, and reflections.
 - **Import settings** loads one of those files back in, after a confirmation. Use this when you move the folder or reinstall, because a fresh install starts with empty settings.
 
 The file never leaves your computer unless you move it yourself.
@@ -207,7 +215,7 @@ The file never leaves your computer unless you move it yourself.
 
 ## Version and publishing
 
-- The version lives in one place: `"version"` in `manifest.json` (currently **1.0.3**). The small "Degen Detox v1.0.3" line at the bottom of the popup, full page, and block page reads it automatically.
+- The version lives in one place: `"version"` in `manifest.json` (currently **1.0.5**). The small "Degen Detox v1.0.5" line at the bottom of the popup, full page, and block page reads it automatically.
 - To ship an update: raise the version in `manifest.json`, add an entry to `CHANGELOG.md`, then build the upload zip:
 
   ```powershell
@@ -233,8 +241,8 @@ Your sites, why, settings, streaks, stats, and reflections are kept across reloa
 
 ## Troubleshooting
 
-- **A site isn't blocked.** Check that its category is switched on and that it isn't in **Always allow**, or add it under **My sites**. Pages that were already open before a change get blocked the next time they load.
-- **A normal site is blocked by mistake.** It probably contains one of the keywords in its address. Add it to **Always allow**.
+- **A site isn't blocked.** Check that its category is switched on and that it isn't in **Always allow**, or add it under **My sites**, or add a distinctive word from its address as an **Extra keyword** under the category. Use **Test a site** to see exactly why an address is or isn't blocked. Open tabs are sent to the block page as soon as a new block applies.
+- **A normal site is blocked by mistake.** It probably contains one of the keywords in its address. Add it to **Always allow**, or remove an extra keyword you added if that's what caught it.
 - **A site shows a letter instead of its icon.** The browser has no saved icon for it, usually because you haven't visited it (blocked sites never load). That's expected.
 - **"Manifest" or loading errors.** Make sure you selected the `DegenDetox` folder itself (the one containing `manifest.json`), not a folder above it.
 - **The glass looks flat.** The frosted effect needs a recent Chromium-based browser. Brave, Chrome, and Edge all support it.

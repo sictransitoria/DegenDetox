@@ -50,7 +50,10 @@ function renderCategories() {
       sw.setAttribute("aria-checked", String(categories[key]));
       await chrome.storage.local.set({ categories });
     });
-    li.append(info, sw);
+    const top = document.createElement("div");
+    top.className = "cat-top";
+    top.append(info, sw);
+    li.append(top);
     ul.append(li);
   }
 }

@@ -2,13 +2,15 @@
 const $ = (id) => document.getElementById(id);
 const DOMAIN_RE = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/;
 const WAIT_SECONDS = 5;
-const CONFIRM_WINDOW_MS = 6000;
+const CONFIRM_WINDOW_MS = 10000;
 const DEFAULT_CATEGORIES = { gambling: true, adult: true, social: true };
 const IS_PAGE = document.body.classList.contains("page");
 
 let sites = [];
 let allowSites = [];
 let categories = { ...DEFAULT_CATEGORIES };
+let customKeywords = { gambling: [], adult: [], social: [] };
+const DEFAULT_CUSTOM_KEYWORDS = { gambling: [], adult: [], social: [] };
 
 // Turn whatever was typed or pasted into a bare domain:
 // "https://www.Example.com/path?x=1" -> "example.com"
@@ -46,9 +48,14 @@ async function syncNow() {
 }
 
 // A deliberate action: first click starts a countdown, then a second click confirms.
+// The confirm window is timed from the clock so it stays available for the full
+// CONFIRM_WINDOW_MS after the countdown, even if the popup's timers hitch.
 function deliberate(btn, confirmText, onConfirm, onReset) {
+  const stop = () => {
+    if (btn._tick) { clearInterval(btn._tick); btn._tick = null; }
+  };
   if (btn.dataset.state === "armed") {
-    clearTimeout(btn._reset);
+    stop();
     btn.dataset.state = "";
     btn.classList.remove("danger");
     onConfirm();
@@ -57,25 +64,32 @@ function deliberate(btn, confirmText, onConfirm, onReset) {
   if (btn.dataset.state === "waiting") return;
   btn.dataset.state = "waiting";
   btn.disabled = true;
-  let n = WAIT_SECONDS;
-  btn.textContent = `Wait ${n}`;
-  const timer = setInterval(() => {
-    n -= 1;
-    if (n > 0) {
-      btn.textContent = `Wait ${n}`;
+  const armAt = Date.now() + WAIT_SECONDS * 1000;
+  const resetAt = armAt + CONFIRM_WINDOW_MS;
+  const tick = () => {
+    const now = Date.now();
+    if (now < armAt) {
+      const left = Math.max(1, Math.ceil((armAt - now) / 1000));
+      btn.textContent = `Wait ${left}`;
       return;
     }
-    clearInterval(timer);
-    btn.dataset.state = "armed";
+    if (now < resetAt) {
+      if (btn.dataset.state !== "armed") {
+        btn.dataset.state = "armed";
+        btn.disabled = false;
+        btn.textContent = confirmText;
+        btn.classList.add("danger");
+      }
+      return;
+    }
+    stop();
+    btn.dataset.state = "";
+    btn.classList.remove("danger");
     btn.disabled = false;
-    btn.textContent = confirmText;
-    btn.classList.add("danger");
-    btn._reset = setTimeout(() => {
-      btn.dataset.state = "";
-      btn.classList.remove("danger");
-      onReset();
-    }, CONFIRM_WINDOW_MS);
-  }, 1000);
+    onReset();
+  };
+  tick();
+  btn._tick = setInterval(tick, 200);
 }
 
 /* ---------- Header + category counts ---------- */
@@ -334,8 +348,155 @@ function refreshInsights() {
 
 function categoryMeta(key, blocks) {
   const cat = DD_CATEGORIES[key];
-  const extra = cat.keywords.length ? " + keywords" : "";
-  return `${cat.blurb} \u00b7 ${cat.domains.length} sites${extra} \u00b7 ${plural(blocks, "block")}`;
+  const built = cat.keywords.length;
+  const extra = (customKeywords[key] || []).length;
+  let words = "";
+  if (built || extra) {
+    words = ` \u00b7 ${built} keyword${built === 1 ? "" : "s"}`;
+    if (extra) words += ` + ${extra} yours`;
+  }
+  return `${cat.blurb} \u00b7 ${cat.domains.length} sites${words} \u00b7 ${plural(blocks, "block")}`;
+}
+
+function keywordChip(word, removable, onRemove) {
+  const chip = el("span", "chip" + (removable ? " custom" : " built-in"));
+  chip.append(document.createTextNode(word));
+  if (!removable) {
+    chip.title = "Built-in keyword";
+    return chip;
+  }
+  const btn = el("button", "chip-x", "\u00d7");
+  btn.type = "button";
+  btn.title = `Remove ${word}`;
+  btn.setAttribute("aria-label", `Remove keyword ${word}`);
+  btn.addEventListener("click", () =>
+    deliberate(btn, "Yes", () => onRemove(word), () => { btn.textContent = "\u00d7"; })
+  );
+  chip.append(btn);
+  return chip;
+}
+
+function renderKeywordSection(key) {
+  const cat = DD_CATEGORIES[key];
+  const wrap = el("div", "cat-keys");
+  const built = ddCleanKeywords(cat.keywords);
+  const extras = customKeywords[key] || [];
+
+  if (built.length) {
+    const panelId = `kw-built-panel-${key}`;
+    const box = el("div", "kw-built");
+    const btn = el("button", "kw-built-toggle");
+    btn.type = "button";
+    const open = !!builtKeywordOpen[key];
+    btn.setAttribute("aria-expanded", String(open));
+    btn.setAttribute("aria-controls", panelId);
+    btn.title = "These come with Degen Detox and can't be removed here";
+    const tri = el("span", "kw-tri", "\u25B8");
+    tri.setAttribute("aria-hidden", "true");
+    btn.append(tri, el("span", "", `Built-in keywords \u00b7 ${built.length}`));
+    const panel = el("div", "chips kw-built-chips");
+    panel.id = panelId;
+    panel.hidden = !open;
+    for (const w of built) panel.append(keywordChip(w, false));
+    btn.addEventListener("click", () => {
+      builtKeywordOpen[key] = !builtKeywordOpen[key];
+      const next = !!builtKeywordOpen[key];
+      btn.setAttribute("aria-expanded", String(next));
+      panel.hidden = !next;
+    });
+    box.append(btn, panel);
+    wrap.append(box);
+  }
+
+  const extraLabel = el("div", "kw-label", extras.length ? `Extra keywords \u00b7 ${extras.length}` : "Extra keywords");
+  wrap.append(extraLabel);
+  const extraChips = el("div", "chips");
+  extraChips.id = `kw-extra-${key}`;
+  for (const w of extras) extraChips.append(keywordChip(w, true, (word) => removeKeyword(key, word)));
+  wrap.append(extraChips);
+
+  const form = el("form", "kw-add");
+  form.autocomplete = "off";
+  const input = document.createElement("input");
+  input.type = "text";
+  input.id = `kw-input-${key}`;
+  input.placeholder = "Add a keyword, e.g. a site word";
+  input.spellcheck = false;
+  input.setAttribute("aria-label", `Add an extra ${cat.name} keyword`);
+  const addBtn = el("button", "btn primary small", "Add");
+  addBtn.type = "submit";
+  addBtn.id = `kw-add-${key}`;
+  form.append(input, addBtn);
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    submitKeyword(key, input, addBtn);
+  });
+  wrap.append(form);
+
+  const msg = el("div", "hint kw-msg", "\u00a0");
+  msg.id = `kw-msg-${key}`;
+  wrap.append(msg);
+  return wrap;
+}
+
+const keywordWarn = {}; // key -> word waiting for "Add anyway"
+const builtKeywordOpen = {}; // session-only: which Built-in keywords lists are expanded
+
+
+async function submitKeyword(key, input, addBtn) {
+  const word = ddNormalizeKeyword(input.value);
+  const msg = $(`kw-msg-${key}`);
+  const force = keywordWarn[key] === word && addBtn.dataset.warn === "1";
+  if (!ddIsValidKeyword(word)) {
+    keywordWarn[key] = "";
+    addBtn.dataset.warn = "";
+    addBtn.textContent = "Add";
+    msg.classList.add("error");
+    msg.textContent = word && word.length < 3
+      ? "Use at least 3 letters or numbers."
+      : "Use letters, numbers, or dashes only.";
+    return;
+  }
+  const already = ddMergeKeywords(DD_CATEGORIES[key].keywords, customKeywords[key]);
+  if (already.includes(word)) {
+    keywordWarn[key] = "";
+    addBtn.dataset.warn = "";
+    addBtn.textContent = "Add";
+    msg.classList.add("error");
+    msg.textContent = `${word} is already in this list.`;
+    return;
+  }
+  const hits = ddKeywordSafeHostHits(word);
+  if (hits.length && !force) {
+    keywordWarn[key] = word;
+    addBtn.dataset.warn = "1";
+    addBtn.textContent = "Add anyway";
+    msg.classList.add("error");
+    const sample = hits.slice(0, 3).join(", ");
+    const more = hits.length > 3 ? `, and ${hits.length - 3} more` : "";
+    msg.textContent = `This would also block ${sample}${more}. Click Add anyway if you're sure.`;
+    return;
+  }
+  keywordWarn[key] = "";
+  addBtn.dataset.warn = "";
+  addBtn.textContent = "Add";
+  input.value = "";
+  msg.classList.remove("error");
+  msg.textContent = `${word} will now be blocked when this category is on.`;
+  customKeywords = ddNormalizeCustomKeywords({ ...customKeywords, [key]: [...(customKeywords[key] || []), word] });
+  await chrome.storage.local.set({ customKeywords });
+  renderCategories();
+  await syncNow();
+}
+
+async function removeKeyword(key, word) {
+  customKeywords = ddNormalizeCustomKeywords({
+    ...customKeywords,
+    [key]: (customKeywords[key] || []).filter((w) => w !== word)
+  });
+  await chrome.storage.local.set({ customKeywords });
+  renderCategories();
+  await syncNow();
 }
 
 function renderCategories() {
@@ -346,6 +507,7 @@ function renderCategories() {
     const on = categories[key] !== false;
 
     const li = el("li", "cat-row");
+    const top = el("div", "cat-top");
     const info = el("div", "cat-info");
     const meta = el("span", "cat-meta", categoryMeta(key, 0));
     meta.id = `meta-${key}`;
@@ -378,10 +540,12 @@ function renderCategories() {
     });
     confirmBtn.addEventListener("click", turnOff);
 
-    li.append(info, confirmBtn, sw);
+    top.append(info, confirmBtn, sw);
+    li.append(top, renderKeywordSection(key));
     ul.append(li);
   }
   refreshInsights();
+  refreshBlockThisSite();
 }
 
 async function setCategory(key, value) {
@@ -409,6 +573,7 @@ function render() {
     list.append(li);
   }
   refreshInsights();
+  refreshBlockThisSite();
 }
 
 async function saveSites(next) {
@@ -467,6 +632,7 @@ function renderAllow() {
     li.append(ddFavicon(domain, 20), el("span", "domain", domain), btn);
     list.append(li);
   }
+  refreshBlockThisSite();
 }
 
 async function saveAllow(next) {
@@ -516,6 +682,95 @@ $("allowSite").addEventListener("input", () => {
   if (!pendingAllow) $("allowMsg").textContent = "\u00a0";
 });
 
+
+/* ---------- Test a site / Block this site ---------- */
+
+function currentBlockState() {
+  return { sites, allowSites, categories, customKeywords };
+}
+
+function testUrlFromInput(input) {
+  let s = String(input || "").trim();
+  if (!s) return "";
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) s = "https://" + s;
+  return s;
+}
+
+$("testForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const raw = $("testSite").value;
+  const out = $("testResult");
+  if (!String(raw || "").trim()) {
+    out.textContent = "Paste an address first.";
+    return;
+  }
+  const url = testUrlFromInput(raw);
+  const host = ddHostFromUrl(url);
+  if (!host) {
+    out.textContent = "That doesn't look like a website address.";
+    return;
+  }
+  out.textContent = ddExplainBlock(url, currentBlockState()).text;
+});
+
+$("testSite").addEventListener("input", () => {
+  if ($("testResult").textContent && $("testResult").textContent !== "\u00a0") {
+    $("testResult").textContent = "\u00a0";
+  }
+});
+
+async function refreshBlockThisSite() {
+  const row = $("blockTabRow");
+  const btn = $("blockTabBtn");
+  if (!row || !btn) return;
+  let url = "";
+  try {
+    const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+    url = tabs && tabs[0] && tabs[0].url || "";
+  } catch (_) {
+    url = "";
+  }
+  const blockPage = chrome.runtime.getURL("blocked.html");
+  if (!ddIsRedirectableUrl(url, blockPage)) {
+    row.hidden = true;
+    btn.disabled = true;
+    btn.textContent = "Block this site";
+    btn.removeAttribute("data-host");
+    return;
+  }
+  const domain = normalize(url);
+  if (validate(domain)) {
+    row.hidden = true;
+    btn.disabled = true;
+    btn.removeAttribute("data-host");
+    return;
+  }
+  row.hidden = false;
+  if (ddExplainBlock(url, currentBlockState()).blocked) {
+    btn.disabled = true;
+    btn.textContent = "Already blocked";
+    btn.title = `${domain} is already blocked`;
+    btn.removeAttribute("data-host");
+    return;
+  }
+  btn.disabled = false;
+  btn.textContent = `Block ${domain}`;
+  btn.title = `Add ${domain} to My sites`;
+  btn.dataset.host = domain;
+}
+
+$("blockTabBtn").addEventListener("click", async () => {
+  const domain = $("blockTabBtn").dataset.host;
+  if (!domain) return;
+  if (sites.includes(domain) || sites.some((s) => domain.endsWith("." + s))) {
+    await refreshBlockThisSite();
+    return;
+  }
+  $("site").value = "";
+  await saveSites([...sites, domain].sort());
+  showError("");
+});
+
 /* ---------- My why ---------- */
 
 let whyTimer;
@@ -531,7 +786,7 @@ $("why").addEventListener("input", () => {
 /* ---------- Backup: export / import (full page only) ---------- */
 
 const BACKUP_KEYS = {
-  sites: "array", allowSites: "array", categories: "object", why: "string",
+  sites: "array", allowSites: "array", categories: "object", customKeywords: "object", why: "string",
   blockCount: "number", blocksByCategory: "object", blockLog: "array", lastBlockAt: "number",
   bestStreakMs: "number", since: "number", reflections: "array", badgeCelebrations: "object"
 };
@@ -567,6 +822,7 @@ $("importFile").addEventListener("change", async (e) => {
     for (const key of ["sites", "allowSites"]) {
       if (clean[key]) clean[key] = [...new Set(clean[key].map(normalize).filter((d) => DOMAIN_RE.test(d)))].sort();
     }
+    if (clean.customKeywords) clean.customKeywords = ddNormalizeCustomKeywords(clean.customKeywords);
     if (!Object.keys(clean).length) throw new Error("No Degen Detox settings found in that file.");
     if (!confirm(`Replace your current settings with this backup? (${Object.keys(clean).length} items)`)) return;
     await chrome.storage.local.set(clean);
@@ -615,6 +871,10 @@ chrome.storage.onChanged.addListener((changes, area) => {
     const next = { ...DEFAULT_CATEGORIES, ...changes.categories.newValue };
     if (JSON.stringify(next) !== JSON.stringify(categories)) { categories = next; renderCategories(); }
   }
+  if (changes.customKeywords) {
+    const next = ddNormalizeCustomKeywords(changes.customKeywords.newValue);
+    if (JSON.stringify(next) !== JSON.stringify(customKeywords)) { customKeywords = next; renderCategories(); }
+  }
   if (changes[DD_ONBOARDING_KEY]) renderSetup(changes[DD_ONBOARDING_KEY].newValue);
   if (changes.blockCount || changes.blocksByCategory || changes.blockLog || changes.reflections ||
       changes.lastBlockAt || changes.bestStreakMs) refreshInsights();
@@ -624,10 +884,11 @@ chrome.storage.onChanged.addListener((changes, area) => {
 setInterval(refreshInsights, 60000);
 
 (async function init() {
-  const data = await chrome.storage.local.get({ sites: [], allowSites: [], why: "", categories: DEFAULT_CATEGORIES, [DD_ONBOARDING_KEY]: true });
+  const data = await chrome.storage.local.get({ sites: [], allowSites: [], why: "", categories: DEFAULT_CATEGORIES, customKeywords: DEFAULT_CUSTOM_KEYWORDS, [DD_ONBOARDING_KEY]: true });
   sites = Array.isArray(data.sites) ? data.sites : [];
   allowSites = Array.isArray(data.allowSites) ? data.allowSites : [];
   categories = { ...DEFAULT_CATEGORIES, ...(data.categories || {}) };
+  customKeywords = ddNormalizeCustomKeywords(data.customKeywords);
   $("why").value = data.why || "";
   renderSetup(data[DD_ONBOARDING_KEY]);
   renderCategories();
