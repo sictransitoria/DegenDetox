@@ -687,3 +687,53 @@ body.welcome .b3 { width: 400px; height: 400px; top: 30%; left: 40%; }
 /* Popup: gentle "finish setup" prompt */
 .setup-card { display: flex; align-items: center; gap: 10px; padding: 12px 14px; }
 .setup-card p { flex: 1; margin: 0; font-size: 13px; line-height: 1.35; }
+/* Compact reminder cards (incognito) */
+.compact-card { padding: 12px 14px; }
+body.page .compact-card { padding: 14px 16px; }
+.compact-copy { margin: 0 0 10px; font-size: 13px; line-height: 1.45; color: var(--text); }
+.compact-card .btn { width: 100%; }
+.onboard > .compact-card {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  background: var(--glass);
+  border: 1px solid var(--stroke);
+  border-radius: 16px;
+}
+
+/* Password lock */
+.lock-form { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.lock-form label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--sub);
+}
+.lock-form .add { margin-top: 6px; }
+.lock-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(16, 16, 22, 0.45);
+}
+.lock-dialog[hidden] { display: none !important; }
+.lock-dialog-card {
+  width: min(100%, 360px);
+  padding: 18px 18px 16px;
+  border-radius: 20px;
+}
+.lock-dialog-card h2 { margin: 0 0 6px; font-size: 16px; }
+.import-preview { margin-top: 10px; }
+.import-preview p { margin: 0 0 10px; font-size: 13px; line-height: 1.45; }
+
+
+.lock-form input.lock-code,
+.lock-dialog input.lock-code {
+  width: 9.5em;
+  max-width: 100%;
+  letter-spacing: 0.35em;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}

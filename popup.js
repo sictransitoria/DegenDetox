@@ -92,6 +92,41 @@ function deliberate(btn, confirmText, onConfirm, onReset) {
   btn._tick = setInterval(tick, 200);
 }
 
+
+/* ---------- 4-digit code lock ---------- */
+
+let lockRecord = null;
+let lockDialogThen = null;
+
+function lockIsOn() {
+  return ddLockIsSet(lockRecord) && !ddLockIsResetDue(lockRecord);
+}
+
+function requireLock(then, btn) {
+  // If this button is already in the wait/confirm window, the code was
+  // accepted for this action. Don't ask again; let Confirm finish.
+  if (btn && (btn.dataset.state === "armed" || btn.dataset.state === "waiting")) {
+    then();
+    return;
+  }
+  if (!lockIsOn()) {
+    then();
+    return;
+  }
+  openLockDialog(then);
+}
+
+async function loadLockRecord() {
+  const data = await chrome.storage.local.get({ [DD_LOCK_KEY]: null });
+  if (ddLockIsResetDue(data[DD_LOCK_KEY])) {
+    await chrome.storage.local.set({ [DD_LOCK_KEY]: null });
+    lockRecord = null;
+    return true;
+  }
+  lockRecord = ddLockSanitize(data[DD_LOCK_KEY]);
+  return false;
+}
+
 /* ---------- Header + category counts ---------- */
 
 function renderStats(data) {
@@ -370,7 +405,10 @@ function keywordChip(word, removable, onRemove) {
   btn.title = `Remove ${word}`;
   btn.setAttribute("aria-label", `Remove keyword ${word}`);
   btn.addEventListener("click", () =>
-    deliberate(btn, "Yes", () => onRemove(word), () => { btn.textContent = "\u00d7"; })
+    requireLock(() =>
+      deliberate(btn, "Yes", () => onRemove(word), () => { btn.textContent = "\u00d7"; }),
+      btn
+    )
   );
   chip.append(btn);
   return chip;
@@ -523,12 +561,12 @@ function renderCategories() {
     sw.setAttribute("aria-checked", String(on));
     sw.setAttribute("aria-label", `Block ${cat.name}`);
 
-    const turnOff = () => deliberate(
+    const turnOff = () => requireLock(() => deliberate(
       confirmBtn,
       "Turn off",
       () => setCategory(key, false),
       () => { confirmBtn.hidden = true; }
-    );
+    ), confirmBtn);
 
     sw.addEventListener("click", () => {
       if (categories[key] === false) {
@@ -567,7 +605,10 @@ function render() {
     btn.type = "button";
     btn.title = `Stop blocking ${domain}`;
     btn.addEventListener("click", () =>
-      deliberate(btn, "Confirm", () => removeSite(domain), () => { btn.textContent = "Remove"; })
+      requireLock(() =>
+        deliberate(btn, "Confirm", () => removeSite(domain), () => { btn.textContent = "Remove"; }),
+        btn
+      )
     );
     li.append(ddFavicon(domain, 20), el("span", "domain", domain), btn);
     list.append(li);
@@ -657,24 +698,28 @@ $("allowForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const btn = $("allowBtn");
   const msg = $("allowMsg");
-  if (btn.dataset.state !== "armed") {
-    const domain = normalize($("allowSite").value);
-    const problem = validate(domain);
-    if (problem) { msg.textContent = problem; return; }
-    if (allowSites.includes(domain)) { msg.textContent = `${domain} is already allowed.`; return; }
-    pendingAllow = domain;
-    msg.textContent = sites.some((s) => domain === s || domain.endsWith("." + s))
-      ? `Heads up: ${domain} is in My sites, and that block still wins.`
-      : `Allowing ${domain} lets it past category and keyword blocks.`;
-  }
-  deliberate(btn, "Confirm", async () => {
-    const domain = pendingAllow;
-    resetAllowButton();
-    if (!domain) return;
-    $("allowSite").value = "";
-    $("allowMsg").textContent = `${domain} is now allowed.`;
-    await saveAllow([...allowSites, domain].sort());
-  }, resetAllowButton);
+  if (btn.dataset.state === "waiting") return;
+  const startCountdown = () => {
+    if (btn.dataset.state !== "armed") {
+      const domain = normalize($("allowSite").value);
+      const problem = validate(domain);
+      if (problem) { msg.textContent = problem; return; }
+      if (allowSites.includes(domain)) { msg.textContent = `${domain} is already allowed.`; return; }
+      pendingAllow = domain;
+      msg.textContent = sites.some((s) => domain === s || domain.endsWith("." + s))
+        ? `Heads up: ${domain} is in My sites, and that block still wins.`
+        : `Allowing ${domain} lets it past category and keyword blocks.`;
+    }
+    deliberate(btn, "Confirm", async () => {
+      const domain = pendingAllow;
+      resetAllowButton();
+      if (!domain) return;
+      $("allowSite").value = "";
+      $("allowMsg").textContent = `${domain} is now allowed.`;
+      await saveAllow([...allowSites, domain].sort());
+    }, resetAllowButton);
+  };
+  requireLock(startCountdown, btn);
 });
 
 $("allowSite").addEventListener("input", () => {
@@ -783,55 +828,433 @@ $("why").addEventListener("input", () => {
   }, 450);
 });
 
+/* ---------- Incognito reminder ---------- */
+
+async function refreshIncognitoCard() {
+  const card = $("incognitoCard");
+  if (!card) return;
+  let allowed = true;
+  try {
+    const api = chrome.extension && chrome.extension.isAllowedIncognitoAccess;
+    if (!api) { card.hidden = true; return; }
+    const result = api.call(chrome.extension);
+    allowed = !!(result && typeof result.then === "function" ? await result : await new Promise((resolve) => api.call(chrome.extension, resolve)));
+  } catch (_) {
+    allowed = true;
+  }
+  card.hidden = allowed;
+}
+
+$("incognitoBtn").addEventListener("click", () => {
+  chrome.tabs.create({ url: "chrome://extensions/?id=" + chrome.runtime.id });
+  if (!IS_PAGE) window.close();
+});
+
+/* ---------- 4-digit code lock UI (full page for set/change/remove; prompt is shared) ---------- */
+
+function setLockMsg(text) {
+  const node = $("lockMsg");
+  if (node) node.textContent = text || "\u00a0";
+}
+
+function currentWhy() {
+  const box = $("why");
+  return box ? box.value : "";
+}
+
+function renderLockCard() {
+  const setForm = $("lockSetForm");
+  const onBox = $("lockOn");
+  if (!setForm || !onBox) return;
+  const on = ddLockIsSet(lockRecord);
+  setForm.hidden = on;
+  onBox.hidden = !on;
+  const resetBtn = $("lockCancelReset");
+  const resetStatus = $("lockResetStatus");
+  if (on && lockRecord && lockRecord.resetAt) {
+    resetStatus.textContent = ddLockRemainingText(lockRecord.resetAt);
+    resetBtn.hidden = false;
+  } else if (on) {
+    resetStatus.textContent = "\u00a0";
+    resetBtn.hidden = true;
+  }
+}
+
+
+function restrictLockCodeInput(input) {
+  if (!input) return;
+  input.addEventListener("input", () => {
+    const next = input.value.replace(/\D/g, "").slice(0, 4);
+    if (input.value !== next) input.value = next;
+  });
+}
+["lockPass", "lockPass2", "lockNewPass", "lockNewPass2", "lockDialogPass"].forEach((id) => restrictLockCodeInput($(id)));
+
+let lockoutTicker = null;
+
+function stopLockoutTicker() {
+  if (lockoutTicker) { clearInterval(lockoutTicker); lockoutTicker = null; }
+}
+
+async function persistLockRecord(next) {
+  lockRecord = next;
+  await chrome.storage.local.set({ [DD_LOCK_KEY]: lockRecord });
+}
+
+async function prepareLockAttempts() {
+  const next = ddLockNormalizeAttempts(lockRecord);
+  if (!next) return;
+  if (!lockRecord || next.fails !== lockRecord.fails || next.lockoutUntil !== lockRecord.lockoutUntil) {
+    await persistLockRecord(next);
+  } else {
+    lockRecord = next;
+  }
+}
+
+function showLockoutMessage() {
+  const err = $("lockDialogError");
+  const input = $("lockDialogPass");
+  const ok = $("lockDialogOk");
+  const sec = ddLockLockoutRemainingSec(lockRecord);
+  if (sec <= 0) return false;
+  err.classList.add("error");
+  err.textContent = ddLockLockoutText(sec);
+  input.disabled = true;
+  ok.disabled = true;
+  return true;
+}
+
+function startLockoutTicker() {
+  stopLockoutTicker();
+  lockoutTicker = setInterval(async () => {
+    await prepareLockAttempts();
+    if (!ddLockIsLockedOut(lockRecord)) {
+      stopLockoutTicker();
+      const input = $("lockDialogPass");
+      const ok = $("lockDialogOk");
+      const err = $("lockDialogError");
+      if (input) input.disabled = false;
+      if (ok) ok.disabled = false;
+      if (err && /^Too many tries/.test(err.textContent)) err.textContent = "\u00a0";
+      if (input && $("lockDialog") && !$("lockDialog").hidden) input.focus();
+      return;
+    }
+    showLockoutMessage();
+  }, 1000);
+}
+
+function openLockDialog(then) {
+  const dialog = $("lockDialog");
+  const input = $("lockDialogPass");
+  const err = $("lockDialogError");
+  lockDialogThen = then;
+  $("lockDialogTitle").textContent = "Code required";
+  err.classList.add("error");
+  err.textContent = "\u00a0";
+  input.value = "";
+  input.disabled = false;
+  $("lockDialogOk").hidden = false;
+  $("lockDialogOk").disabled = false;
+  dialog.hidden = false;
+  prepareLockAttempts().then(() => {
+    if (showLockoutMessage()) startLockoutTicker();
+    else setTimeout(() => input.focus(), 0);
+  });
+}
+
+function closeLockDialog() {
+  stopLockoutTicker();
+  const dialog = $("lockDialog");
+  if (dialog) dialog.hidden = true;
+  $("lockDialogPass").value = "";
+  $("lockDialogPass").disabled = false;
+  $("lockDialogOk").disabled = false;
+  $("lockDialogError").textContent = "\u00a0";
+  lockDialogThen = null;
+}
+
+$("lockDialogForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const input = $("lockDialogPass");
+  const err = $("lockDialogError");
+  await prepareLockAttempts();
+  if (showLockoutMessage()) {
+    startLockoutTicker();
+    return;
+  }
+  const password = input.value;
+  input.value = "";
+  if (!ddLockIsValidCode(password)) {
+    err.textContent = password ? "Use exactly 4 numbers." : "Type your 4-digit code to continue.";
+    input.focus();
+    return;
+  }
+  const ok = await ddLockVerify(password, lockRecord);
+  if (!ok) {
+    await persistLockRecord(ddLockRegisterFail(lockRecord));
+    if (showLockoutMessage()) startLockoutTicker();
+    else {
+      err.textContent = "That code doesn't match. Try again.";
+      input.focus();
+    }
+    return;
+  }
+  await persistLockRecord(ddLockClearFails(lockRecord));
+  const then = lockDialogThen;
+  closeLockDialog();
+  if (then) then();
+});
+
+$("lockDialogCancel").addEventListener("click", () => closeLockDialog());
+
+$("lockDialog").addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    e.preventDefault();
+    closeLockDialog();
+  }
+});
+
+async function startForgotReset() {
+  if (!ddLockIsSet(lockRecord)) return;
+  lockRecord = ddLockStartReset(lockRecord);
+  await chrome.storage.local.set({ [DD_LOCK_KEY]: lockRecord });
+  renderLockCard();
+  setLockMsg(ddLockRemainingText(lockRecord.resetAt));
+}
+
+$("lockForgot").addEventListener("click", async (e) => {
+  e.preventDefault();
+  await startForgotReset();
+});
+
+$("lockDialogForgot").addEventListener("click", async (e) => {
+  e.preventDefault();
+  await startForgotReset();
+  $("lockDialogTitle").textContent = "Reset started";
+  $("lockDialogError").classList.remove("error");
+  $("lockDialogError").textContent = ddLockRemainingText(lockRecord && lockRecord.resetAt) +
+    (IS_PAGE ? "" : " You can cancel this on the full settings page.");
+  $("lockDialogPass").disabled = true;
+  $("lockDialogOk").hidden = true;
+});
+
+$("lockCancelReset").addEventListener("click", async () => {
+  if (!ddLockIsSet(lockRecord)) return;
+  lockRecord = ddLockCancelReset(lockRecord);
+  await chrome.storage.local.set({ [DD_LOCK_KEY]: lockRecord });
+  renderLockCard();
+  setLockMsg("The reset was cancelled. The lock is still on.");
+});
+
+$("lockSetForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const a = $("lockPass").value;
+  const b = $("lockPass2").value;
+  $("lockPass").value = "";
+  $("lockPass2").value = "";
+  if (!ddLockIsValidCode(a)) {
+    setLockMsg("Use exactly 4 numbers.");
+    return;
+  }
+  if (a !== b) {
+    setLockMsg("Those two codes didn't match. Try again.");
+    return;
+  }
+  lockRecord = await ddLockCreate(a);
+  await chrome.storage.local.set({ [DD_LOCK_KEY]: lockRecord });
+  renderLockCard();
+  setLockMsg("4-digit code lock is on. The code itself is not saved, only a locked copy of it.");
+});
+
+function readNewPasswordPair(aId, bId) {
+  const a = $(aId).value;
+  const b = $(bId).value;
+  $(aId).value = "";
+  $(bId).value = "";
+  if (!ddLockIsValidCode(a)) return { error: "Use exactly 4 numbers." };
+  if (a !== b) return { error: "Those two codes didn't match. Try again." };
+  return { password: a };
+}
+
+let pendingLockPassword = "";
+
+$("lockChangeForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const btn = $("lockChangeBtn");
+  if (btn.dataset.state !== "armed" && btn.dataset.state !== "waiting") {
+    const next = readNewPasswordPair("lockNewPass", "lockNewPass2");
+    if (next.error) { setLockMsg(next.error); return; }
+    pendingLockPassword = next.password;
+  }
+  requireLock(() => deliberate(btn, "Confirm", async () => {
+    const password = pendingLockPassword;
+    pendingLockPassword = "";
+    if (!password) return;
+    lockRecord = await ddLockCreate(password);
+    await chrome.storage.local.set({ [DD_LOCK_KEY]: lockRecord });
+    renderLockCard();
+    setLockMsg("Your 4-digit code was changed.");
+    btn.textContent = "Change code";
+  }, () => { btn.textContent = "Change code"; pendingLockPassword = ""; }), btn);
+});
+
+$("lockRemoveBtn").addEventListener("click", () => {
+  const btn = $("lockRemoveBtn");
+  requireLock(() => deliberate(btn, "Confirm", async () => {
+    lockRecord = null;
+    await chrome.storage.local.set({ [DD_LOCK_KEY]: null });
+    renderLockCard();
+    setLockMsg("4-digit code lock is off.");
+    btn.textContent = "Turn off lock";
+  }, () => { btn.textContent = "Turn off lock"; }), btn);
+});
+
 /* ---------- Backup: export / import (full page only) ---------- */
 
-const BACKUP_KEYS = {
-  sites: "array", allowSites: "array", categories: "object", customKeywords: "object", why: "string",
-  blockCount: "number", blocksByCategory: "object", blockLog: "array", lastBlockAt: "number",
-  bestStreakMs: "number", since: "number", reflections: "array", badgeCelebrations: "object"
-};
+function currentSettingsState() {
+  return {
+    sites,
+    allowSites,
+    categories,
+    customKeywords,
+    why: currentWhy()
+  };
+}
 
-$("exportBtn").addEventListener("click", async () => {
-  const data = await chrome.storage.local.get(Object.keys(BACKUP_KEYS));
-  const blob = new Blob([JSON.stringify({ app: "Degen Detox", version: 1, exportedAt: new Date().toISOString(), data }, null, 2)],
-    { type: "application/json" });
+function formatList(items, limit = 6) {
+  if (!items.length) return "";
+  const shown = items.slice(0, limit);
+  const more = items.length - shown.length;
+  return shown.join(", ") + (more > 0 ? `, and ${more} more` : "");
+}
+
+function describeImportDiff(diff) {
+  const bits = [];
+  const names = { gambling: "Gambling", adult: "Adult", social: "Social media" };
+  if (diff.sitesToAdd.length) bits.push(`add ${diff.sitesToAdd.length === 1 ? "the site " + diff.sitesToAdd[0] : diff.sitesToAdd.length + " sites (" + formatList(diff.sitesToAdd) + ")"}`);
+  if (diff.sitesToRemove.length) bits.push(`remove ${diff.sitesToRemove.length === 1 ? "the site " + diff.sitesToRemove[0] : diff.sitesToRemove.length + " sites (" + formatList(diff.sitesToRemove) + ")"}`);
+  if (diff.keywordAddCount) bits.push(`add ${diff.keywordAddCount} extra keyword${diff.keywordAddCount === 1 ? "" : "s"}`);
+  if (diff.keywordRemoveCount) bits.push(`remove ${diff.keywordRemoveCount} extra keyword${diff.keywordRemoveCount === 1 ? "" : "s"}`);
+  if (diff.catsToOn.length) bits.push(`turn on ${diff.catsToOn.map((k) => names[k] || k).join(" and ")}`);
+  if (diff.catsToOff.length) bits.push(`turn off ${diff.catsToOff.map((k) => names[k] || k).join(" and ")}`);
+  if (diff.allowToAdd.length) bits.push(`add ${diff.allowToAdd.length === 1 ? diff.allowToAdd[0] : diff.allowToAdd.length + " sites"} to Always allow`);
+  if (diff.allowToRemove.length) bits.push(`remove ${diff.allowToRemove.length === 1 ? diff.allowToRemove[0] : diff.allowToRemove.length + " sites"} from Always allow`);
+  if (diff.whyChanges) bits.push("replace your why text");
+  if (!bits.length) return "This file matches your current settings, so nothing would change.";
+  const action = diff.mode === "merge" ? "Merge would " : "Replace would ";
+  let text = action + bits.join(", ") + ".";
+  if (diff.weakens) text += " That weakens your blocking, so it needs a confirm" + (lockIsOn() ? " and your 4-digit code" : "") + ".";
+  else text += " That only adds protection, so it applies right away.";
+  return text;
+}
+
+$("exportBtn").addEventListener("click", () => {
+  const payload = ddBuildSettingsExport(currentSettingsState());
+  if (ddSettingsExportHasSecrets(payload)) {
+    $("backupMsg").textContent = "Export stopped because it would have included lock data.";
+    return;
+  }
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `degen-detox-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `degen-detox-settings-${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  $("backupMsg").textContent = "Exported. Check your Downloads folder.";
+  $("backupMsg").textContent = "Exported. Check your Downloads folder. The file does not include your 4-digit code.";
 });
+
+let pendingImport = null;
+
+function hideImportPreview() {
+  pendingImport = null;
+  const box = $("importPreview");
+  if (box) box.hidden = true;
+  $("importPreviewText").textContent = "";
+  const merge = $("importMergeBtn");
+  const replace = $("importReplaceBtn");
+  if (merge) { merge.dataset.state = ""; merge.disabled = false; merge.textContent = "Merge"; merge.classList.remove("danger"); }
+  if (replace) { replace.dataset.state = ""; replace.disabled = false; replace.textContent = "Replace"; replace.classList.remove("danger"); }
+}
+
+function showImportPreview(incoming) {
+  pendingImport = incoming;
+  const current = currentSettingsState();
+  const mergeDiff = ddSettingsDiff(current, incoming, "merge");
+  const replaceDiff = ddSettingsDiff(current, incoming, "replace");
+  $("importPreviewText").textContent = ddImportPreviewText(
+    describeImportDiff(mergeDiff),
+    describeImportDiff(replaceDiff)
+  );
+  $("importPreview").hidden = false;
+  $("backupMsg").textContent = "Choose Merge (add only) or Replace, or Cancel.";
+}
+
+async function applyImport(mode, btn) {
+  if (!pendingImport) return;
+  const current = currentSettingsState();
+  const diff = ddSettingsDiff(current, pendingImport, mode);
+  const incoming = pendingImport;
+  const run = async () => {
+    const next = ddApplySettingsDiff(current, incoming, mode);
+    if (Array.isArray(next.sites)) next.sites = next.sites.map(normalize).filter((d) => DOMAIN_RE.test(d)).sort();
+    if (Array.isArray(next.allowSites)) next.allowSites = next.allowSites.map(normalize).filter((d) => DOMAIN_RE.test(d)).sort();
+    const toSet = {
+      sites: next.sites,
+      allowSites: next.allowSites,
+      categories: next.categories,
+      customKeywords: next.customKeywords,
+      why: next.why
+    };
+    await chrome.storage.local.set(toSet);
+    sites = toSet.sites;
+    allowSites = toSet.allowSites;
+    categories = { ...DEFAULT_CATEGORIES, ...toSet.categories };
+    customKeywords = ddNormalizeCustomKeywords(toSet.customKeywords);
+    $("why").value = toSet.why || "";
+    hideImportPreview();
+    renderCategories();
+    render();
+    renderAllow();
+    await syncNow();
+    $("backupMsg").textContent = mode === "merge" ? "Merged. New blocks were added." : "Replaced. Your settings now match the file.";
+  };
+  if (!diff.weakens) {
+    await run();
+    return;
+  }
+  requireLock(() => deliberate(btn, "Confirm", async () => {
+    await run();
+    btn.textContent = mode === "merge" ? "Merge" : "Replace";
+  }, () => { btn.textContent = mode === "merge" ? "Merge" : "Replace"; }), btn);
+}
 
 $("importBtn").addEventListener("click", () => $("importFile").click());
 
 $("importFile").addEventListener("change", async (e) => {
   const file = e.target.files && e.target.files[0];
   e.target.value = "";
+  hideImportPreview();
   if (!file) return;
   try {
-    const parsed = JSON.parse(await file.text());
-    const src = parsed && parsed.data ? parsed.data : parsed;
-    const clean = {};
-    for (const [key, type] of Object.entries(BACKUP_KEYS)) {
-      if (!(key in src)) continue;
-      const v = src[key];
-      const ok = type === "array" ? Array.isArray(v) : type === "object" ? v && typeof v === "object" && !Array.isArray(v) : typeof v === type;
-      if (ok) clean[key] = v;
+    const parsed = ddParseSettingsImport(await file.text());
+    if (!parsed.ok) {
+      $("backupMsg").textContent = parsed.error;
+      return;
     }
-    for (const key of ["sites", "allowSites"]) {
-      if (clean[key]) clean[key] = [...new Set(clean[key].map(normalize).filter((d) => DOMAIN_RE.test(d)))].sort();
-    }
-    if (clean.customKeywords) clean.customKeywords = ddNormalizeCustomKeywords(clean.customKeywords);
-    if (!Object.keys(clean).length) throw new Error("No Degen Detox settings found in that file.");
-    if (!confirm(`Replace your current settings with this backup? (${Object.keys(clean).length} items)`)) return;
-    await chrome.storage.local.set(clean);
-    await syncNow();
-    $("backupMsg").textContent = "Imported. Your settings are restored.";
-    setTimeout(() => location.reload(), 600);
+    const incoming = parsed.data;
+    if (incoming.sites) incoming.sites = incoming.sites.map(normalize).filter((d) => DOMAIN_RE.test(d));
+    if (incoming.allowSites) incoming.allowSites = incoming.allowSites.map(normalize).filter((d) => DOMAIN_RE.test(d));
+    showImportPreview(incoming);
   } catch (err) {
-    $("backupMsg").textContent = `Couldn't import: ${err.message}`;
+    $("backupMsg").textContent = "That file doesn't look like a Degen Detox settings export.";
   }
+});
+
+$("importMergeBtn").addEventListener("click", () => applyImport("merge", $("importMergeBtn")));
+$("importReplaceBtn").addEventListener("click", () => applyImport("replace", $("importReplaceBtn")));
+$("importCancelBtn").addEventListener("click", () => {
+  hideImportPreview();
+  $("backupMsg").textContent = "Import cancelled.";
 });
 
 /* ---------- First-run setup prompt ---------- */
@@ -876,14 +1299,28 @@ chrome.storage.onChanged.addListener((changes, area) => {
     if (JSON.stringify(next) !== JSON.stringify(customKeywords)) { customKeywords = next; renderCategories(); }
   }
   if (changes[DD_ONBOARDING_KEY]) renderSetup(changes[DD_ONBOARDING_KEY].newValue);
+  if (changes[DD_LOCK_KEY]) {
+    lockRecord = ddLockSanitize(changes[DD_LOCK_KEY].newValue);
+    if (ddLockIsResetDue(lockRecord)) {
+      lockRecord = null;
+      chrome.storage.local.set({ [DD_LOCK_KEY]: null });
+    }
+    renderLockCard();
+  }
   if (changes.blockCount || changes.blocksByCategory || changes.blockLog || changes.reflections ||
       changes.lastBlockAt || changes.bestStreakMs) refreshInsights();
 });
 
 // Keep the streak ticking while the page is open.
 setInterval(refreshInsights, 60000);
+setInterval(async () => {
+  if (await loadLockRecord()) setLockMsg("The 4-digit code lock was turned off after the 24-hour reset.");
+  renderLockCard();
+}, 30000);
+
 
 (async function init() {
+  const expired = await loadLockRecord();
   const data = await chrome.storage.local.get({ sites: [], allowSites: [], why: "", categories: DEFAULT_CATEGORIES, customKeywords: DEFAULT_CUSTOM_KEYWORDS, [DD_ONBOARDING_KEY]: true });
   sites = Array.isArray(data.sites) ? data.sites : [];
   allowSites = Array.isArray(data.allowSites) ? data.allowSites : [];
@@ -894,6 +1331,9 @@ setInterval(refreshInsights, 60000);
   renderCategories();
   render();
   renderAllow();
+  renderLockCard();
+  await refreshIncognitoCard();
+  if (expired) setLockMsg("The 4-digit code lock was turned off after the 24-hour reset.");
 })();
 /* ---------- Version (from manifest.json, never hard-coded) ---------- */
 $("version").textContent = `Degen Detox v${chrome.runtime.getManifest().version}`;

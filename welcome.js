@@ -110,6 +110,26 @@ $("nextBtn").addEventListener("click", async () => {
   }, 700);
 });
 
+
+async function refreshIncognitoCard() {
+  const card = $("incognitoCard");
+  if (!card) return;
+  let allowed = true;
+  try {
+    const api = chrome.extension && chrome.extension.isAllowedIncognitoAccess;
+    if (!api) { card.hidden = true; return; }
+    const result = api.call(chrome.extension);
+    allowed = !!(result && typeof result.then === "function" ? await result : await new Promise((resolve) => api.call(chrome.extension, resolve)));
+  } catch (_) {
+    allowed = true;
+  }
+  card.hidden = allowed;
+}
+
+$("incognitoBtn").addEventListener("click", () => {
+  chrome.tabs.create({ url: "chrome://extensions/?id=" + chrome.runtime.id });
+});
+
 $("version").textContent = `Degen Detox v${chrome.runtime.getManifest().version}`;
 
 (async function init() {
@@ -118,4 +138,5 @@ $("version").textContent = `Degen Detox v${chrome.runtime.getManifest().version}
   $("why").value = data.why || "";
   renderCategories();
   showStep(1);
+  refreshIncognitoCard();
 })();

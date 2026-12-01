@@ -17,6 +17,11 @@
       </div>
     </header>
 
+    <section class="glass card compact-card" id="incognitoCard" hidden>
+      <p class="compact-copy">Blocking is off in private windows. Turn on "Allow in Incognito" (in Brave it's "Allow in Private").</p>
+      <button type="button" class="btn ghost" id="incognitoBtn">Open extension settings</button>
+    </section>
+
     <section class="glass card block-tab popup-only" id="blockTabRow" hidden>
       <button type="button" class="btn primary" id="blockTabBtn">Block this site</button>
     </section>
@@ -117,19 +122,77 @@
       </details>
     </section>
 
+    <section class="glass card page-only" id="lockCard">
+      <span class="label" id="lockHeading">4-digit code lock</span>
+      <p class="hint">When this is on, anything that weakens your blocking asks for the 4-digit code first, then the usual wait and confirm.</p>
+
+      <form id="lockSetForm" class="lock-form" autocomplete="off">
+        <label for="lockPass">New 4-digit code</label>
+        <input id="lockPass" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" class="lock-code">
+        <label for="lockPass2">Type it again</label>
+        <input id="lockPass2" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" class="lock-code">
+        <button type="submit" class="btn primary" id="lockSetBtn">Turn on lock</button>
+      </form>
+
+      <div id="lockOn" hidden>
+        <p class="hint" id="lockOnStatus">4-digit code lock is on.</p>
+        <form id="lockChangeForm" class="lock-form" autocomplete="off">
+          <label for="lockNewPass">New 4-digit code</label>
+          <input id="lockNewPass" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" class="lock-code">
+          <label for="lockNewPass2">Type it again</label>
+          <input id="lockNewPass2" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" class="lock-code">
+          <div class="add">
+            <button type="submit" class="btn ghost" id="lockChangeBtn">Change code</button>
+            <button type="button" class="btn ghost" id="lockRemoveBtn">Turn off lock</button>
+          </div>
+        </form>
+        <p><a href="#" id="lockForgot">Forgot code?</a></p>
+        <p class="hint" id="lockResetStatus" role="status" aria-live="polite">&nbsp;</p>
+        <button type="button" class="btn ghost" id="lockCancelReset" hidden>Cancel reset</button>
+      </div>
+
+      <div class="hint" id="lockMsg" role="status" aria-live="polite">&nbsp;</div>
+      <p class="hint">This lock protects your Degen Detox settings. It can't stop someone from removing the extension on the browser's extensions page.</p>
+    </section>
+
     <section class="glass card page-only">
       <span class="label">Backup</span>
-      <p class="hint">Save your sites, why, settings, streak, stats, and reflections to a file, or load them back in.</p>
+      <p class="hint">Export your categories, My sites, extra keywords, Always allow list, and why text to a file, or import one back in. The file never includes your 4-digit code.</p>
       <div class="add">
         <button type="button" class="btn ghost" id="exportBtn">Export settings</button>
         <button type="button" class="btn ghost" id="importBtn">Import settings</button>
         <input type="file" id="importFile" accept="application/json,.json" hidden>
       </div>
-      <div class="hint" id="backupMsg">&nbsp;</div>
+      <div id="importPreview" class="import-preview" hidden>
+        <p id="importPreviewText"></p>
+        <div class="add">
+          <button type="button" class="btn primary" id="importMergeBtn">Merge</button>
+          <button type="button" class="btn ghost" id="importReplaceBtn">Replace</button>
+          <button type="button" class="btn ghost" id="importCancelBtn">Cancel</button>
+        </div>
+      </div>
+      <div class="hint" id="backupMsg" role="status" aria-live="polite">&nbsp;</div>
     </section>
 
     <footer class="foot"><a href="#" id="openOptions">Open as full page</a></footer>
     <p class="version" id="version"></p>
+
+    <div id="lockDialog" class="lock-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="lockDialogTitle">
+      <div class="lock-dialog-card glass">
+        <h2 id="lockDialogTitle">Code required</h2>
+        <p class="hint">This change weakens your blocking, so it needs your 4-digit code first.</p>
+        <form id="lockDialogForm" autocomplete="off">
+          <label for="lockDialogPass">4-digit code</label>
+          <input id="lockDialogPass" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" class="lock-code">
+          <p class="hint error" id="lockDialogError" role="alert">&nbsp;</p>
+          <div class="add">
+            <button type="submit" class="btn primary" id="lockDialogOk">Continue</button>
+            <button type="button" class="btn ghost" id="lockDialogCancel">Cancel</button>
+          </div>
+        </form>
+        <p><a href="#" id="lockDialogForgot">Forgot code?</a></p>
+      </div>
+    </div>
   </main>
   <script src="categories.js"></script>
   <script src="match.js"></script>

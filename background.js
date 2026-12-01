@@ -196,6 +196,12 @@ function missingDefaults(data, now) {
   return fill;
 }
 
+
+async function maybeClearExpiredLock() {
+  const { lock } = await chrome.storage.local.get(DD_LOCK_KEY);
+  if (ddLockIsResetDue(lock)) await chrome.storage.local.set({ [DD_LOCK_KEY]: null });
+}
+
 chrome.runtime.onInstalled.addListener(async (details) => {
   const data = await chrome.storage.local.get(null);
   const fill = missingDefaults(data, Date.now());
@@ -210,12 +216,13 @@ chrome.runtime.onInstalled.addListener(async (details) => {
     fill[DD_ONBOARDING_KEY] = true;
   }
   if (Object.keys(fill).length) await chrome.storage.local.set(fill);
+  await maybeClearExpiredLock();
   await syncRules();
   if (details.reason === "install") {
     chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") });
   }
 });
-chrome.runtime.onStartup.addListener(() => syncRules());
+chrome.runtime.onStartup.addListener(() => { maybeClearExpiredLock(); syncRules(); });
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && (changes.sites || changes.categories || changes.allowSites || changes.customKeywords)) syncRules();

@@ -15,10 +15,12 @@ When a site is blocked, you don't get a generic "access denied" screen. You see 
 - **My sites.** Add any other site yourself. It's blocked immediately, with no restart, and stays blocked even if a category is turned off. Any tabs you already have open on that site are sent to the block page right away. In the popup, **Block this site** sits at the top and adds the site you're looking at in one click (it hides itself on browser pages like `brave://` and on the block page, and shows **Already blocked** when the site is already covered).
 - **Always allow.** A list of sites that skip the category and keyword blocks (for example, a news site that happens to have "poker" in its name). Your own **My sites** blocks still win. Removing a site from this list also sends open tabs to the block page if a block applies again.
 - **Test a site.** Paste any address in the popup or full page to see, in plain English, whether it would be blocked and why (your lists, a category, a keyword, or a category that's currently off).
+- **4-digit code lock.** On the full page you can set a 4-digit code. While it's on, anything that weakens your blocking asks for it first, then the usual wait and confirm. Only a salted hash is saved, never the code itself. After 5 wrong tries, further tries are blocked for 1 minute. If you forget it, a 24-hour reset will turn the lock off. The lock protects your settings; it can't stop someone from removing the extension on the browser's extensions page.
+- **Private window reminder.** If the extension isn't allowed in private windows, the popup and welcome page say so and offer a button to open the extension's settings so you can turn on "Allow in Incognito" (or "Allow in Private" in Brave).
 - **Address clean-up.** Whatever you paste is trimmed to the bare domain. `https://www.Example.com/page?x=1` becomes `example.com`. Text that isn't a real web address is rejected with a short message.
 - **Subdomains are covered.** Blocking `reddit.com` also blocks `old.reddit.com` and every other subdomain. This applies everywhere: categories, My sites, and Always allow.
 - **Embedded content is blocked too.** A blocked site can't sneak in through a frame on another page.
-- **Deliberate undo.** Anything that weakens your blocking takes a 5-second wait and a second click: removing one of your sites, turning a category off, removing an extra keyword, or adding a site to Always allow. Things that make blocking stronger (adding a site or keyword, turning a category on, removing from Always allow) are instant, including any tabs you already have open.
+- **Deliberate undo.** Anything that weakens your blocking takes a 5-second wait and a second click: removing one of your sites, turning a category off, removing an extra keyword, or adding a site to Always allow. If a 4-digit code lock is on, you'll be asked for the code before that wait starts. Things that make blocking stronger (adding a site or keyword, turning a category on, removing from Always allow) are instant, including any tabs you already have open.
 - **My why.** Your reason, written once, shown as the headline on every block page.
 - **Breathing pause.** The block page walks you through **3 slow breaths** before you can leave (about 36 seconds). See [The block page](#the-block-page).
 - **Reflection box.** An optional "What are you actually looking for right now?" box on the block page. Your last 50 answers are saved and readable in the popup.
@@ -150,6 +152,8 @@ The steps are the same; only the address changes:
 5. **Test an address.** Paste a link or domain into **Test a site** and click **Test** to see whether it would be blocked and why.
 6. **Remove one of your sites (if you really mean it).** Click **Remove**, wait out the 5-second countdown, then click **Confirm**.
 7. **Check in on your progress.** Your streak sits near the top of the popup; the 7-day chart, hardest hours, top sites, and your reflections are further down.
+8. **Optional: turn on a 4-digit code lock.** On the full page, under **4-digit code lock**, choose a 4-digit code. From then on, weakening your blocking asks for it first.
+9. **If blocking is off in private windows,** a reminder appears at the top of the popup. Open the extension's settings from that card and turn on **Allow in Incognito** (or **Allow in Private** in Brave).
 
 Your own list starts empty. The categories already cover the common sites, so only add what they miss.
 
@@ -160,7 +164,7 @@ Your own list starts empty. The categories already cover the common sites, so on
 - **Everything stays on your computer.** Your sites, why, settings, block log, streaks, and reflections are kept in the browser's local extension storage. Nothing syncs to an account or a server.
 - **No network requests.** The extension doesn't contact any server. There are no analytics, no tracking, no ads, and no fonts, scripts, or images loaded from the internet. The category lists are built in, not downloaded.
 - **Site icons come from your browser, not the internet.** They're read from the browser's own icon cache using its built-in favicon feature (the `favicon` permission). No outside icon service is used. A site you've never visited (which includes most blocked sites) simply gets a letter badge.
-- **About the "read and change data on all websites" warning.** When you load the extension, the browser warns that it can read and change data on all websites. That permission is what lets Degen Detox send a blocked site to the reminder page. The blocking itself is done by the browser's built-in blocking engine (`declarativeNetRequest`). The extension hands the browser a short list of rules and never sees the pages you visit or what's on them. It can't read your pages, passwords, or form data.
+- **About the "read and change data on all websites" warning.** When you load the extension, the browser warns that it can read and change data on all websites. That permission is what lets Degen Detox send a blocked site to the reminder page. The blocking itself is done by the browser's built-in blocking engine (`declarativeNetRequest`). The extension hands the browser a short list of rules and never sees the pages you visit or what's on them. It can't read your pages, passwords, or form data. If you turn on the 4-digit code lock, only a salted hash is stored on this device, never the code itself, and it is never included in an export.
 
 ---
 
@@ -179,7 +183,7 @@ DegenDetox/
 ├── favicons.js        Site icons from the browser's local cache, with letter fallback
 ├── popup.html         The toolbar popup
 ├── options.html       The same screen as a full page
-├── popup.js           Streak, switches, My sites, Block this site, Test a site, Always allow, My why, stats, reflections
+├── popup.js           Streak, switches, My sites, Block this site, Test a site, Always allow, 4-digit code lock, export/import, My why, stats, reflections
 ├── blocked.html       The reminder page shown instead of a blocked site
 ├── blocked.js         Your why, breathing pause, reflection box; logs each block
 ├── welcome.html       First-run setup page (opens once, on install)
@@ -206,8 +210,8 @@ DegenDetox/
 
 On the full page (**Open as full page** in the popup), the **Backup** card has two buttons:
 
-- **Export settings** saves a file like `degen-detox-backup-2026-11-28.json` to your Downloads folder. It includes your sites, Always allow list, category switches, extra keywords, why, streak, stats, and reflections.
-- **Import settings** loads one of those files back in, after a confirmation. Use this when you move the folder or reinstall, because a fresh install starts with empty settings.
+- **Export settings** saves a file like `degen-detox-settings-2026-12-01.json` to your Downloads folder. It includes your category switches, My sites, extra keywords, Always allow list, and why text. It never includes your 4-digit code, or the lock's hash, salt, or reset timer.
+- **Import settings** lets you pick a file, then shows a preview of what will be added or removed. Choose **Merge** to add only, or **Replace** to make your settings match the file. A merge that only adds blocks applies right away. Anything that weakens blocking (including adding Always allow entries, turning a category off, or removing sites or keywords) goes through the 4-digit code lock if it's on, then the usual 5-second wait and confirm. Files that aren't a Degen Detox settings export are rejected with a short message. Older Degen Detox backup files are still accepted.
 
 The file never leaves your computer unless you move it yourself.
 
@@ -215,7 +219,7 @@ The file never leaves your computer unless you move it yourself.
 
 ## Version and publishing
 
-- The version lives in one place: `"version"` in `manifest.json` (currently **1.0.5**). The small "Degen Detox v1.0.5" line at the bottom of the popup, full page, and block page reads it automatically.
+- The version lives in one place: `"version"` in `manifest.json` (currently **1.0.6**). The small "Degen Detox v1.0.6" line at the bottom of the popup, full page, and block page reads it automatically.
 - To ship an update: raise the version in `manifest.json`, add an entry to `CHANGELOG.md`, then build the upload zip:
 
   ```powershell

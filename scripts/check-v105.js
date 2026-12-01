@@ -22,7 +22,9 @@ function eq(actual, expected, msg) {
 }
 
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "utf8"));
-check(manifest.version === "1.0.5", "manifest version is 1.0.5");
+const verParts = String(manifest.version).split(".").map((n) => Number(n));
+check(verParts[0] > 1 || (verParts[0] === 1 && (verParts[1] > 0 || verParts[2] >= 5)),
+  "manifest version is 1.0.5 or later");
 check(JSON.stringify(manifest.permissions) === JSON.stringify(["declarativeNetRequest", "storage", "favicon"]),
   "no new permissions were added");
 check(JSON.stringify(manifest.host_permissions) === JSON.stringify(["<all_urls>"]),
