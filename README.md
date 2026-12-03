@@ -16,7 +16,6 @@ When a site is blocked, you don't get a generic "access denied" screen. You see 
 - **Always allow.** A list of sites that skip the category and keyword blocks (for example, a news site that happens to have "poker" in its name). Your own **My sites** blocks still win. Removing a site from this list also sends open tabs to the block page if a block applies again.
 - **Test a site.** Paste any address in the popup or full page to see, in plain English, whether it would be blocked and why (your lists, a category, a keyword, or a category that's currently off).
 - **4-digit code lock.** On the full page you can set a 4-digit code. While it's on, anything that weakens your blocking asks for it first, then the usual wait and confirm. Only a salted hash is saved, never the code itself. After 5 wrong tries, further tries are blocked for 1 minute. If you forget it, a 24-hour reset will turn the lock off. The lock protects your settings; it can't stop someone from removing the extension on the browser's extensions page.
-- **Private window reminder.** If the extension isn't allowed in private windows, the popup and welcome page say so and offer a button to open the extension's settings so you can turn on "Allow in Incognito" (or "Allow in Private" in Brave).
 - **Address clean-up.** Whatever you paste is trimmed to the bare domain. `https://www.Example.com/page?x=1` becomes `example.com`. Text that isn't a real web address is rejected with a short message.
 - **Subdomains are covered.** Blocking `reddit.com` also blocks `old.reddit.com` and every other subdomain. This applies everywhere: categories, My sites, and Always allow.
 - **Embedded content is blocked too.** A blocked site can't sneak in through a frame on another page.
@@ -153,7 +152,6 @@ The steps are the same; only the address changes:
 6. **Remove one of your sites (if you really mean it).** Click **Remove**, wait out the 5-second countdown, then click **Confirm**.
 7. **Check in on your progress.** Your streak sits near the top of the popup; the 7-day chart, hardest hours, top sites, and your reflections are further down.
 8. **Optional: turn on a 4-digit code lock.** On the full page, under **4-digit code lock**, choose a 4-digit code. From then on, weakening your blocking asks for it first.
-9. **If blocking is off in private windows,** a reminder appears at the top of the popup. Open the extension's settings from that card and turn on **Allow in Incognito** (or **Allow in Private** in Brave).
 
 Your own list starts empty. The categories already cover the common sites, so only add what they miss.
 
@@ -219,7 +217,7 @@ The file never leaves your computer unless you move it yourself.
 
 ## Version and publishing
 
-- The version lives in one place: `"version"` in `manifest.json` (currently **1.0.6**). The small "Degen Detox v1.0.6" line at the bottom of the popup, full page, and block page reads it automatically.
+- The version lives in one place: `"version"` in `manifest.json` (currently **1.0.7**). The small "Degen Detox v1.0.7" line at the bottom of the popup, full page, and block page reads it automatically.
 - To ship an update: raise the version in `manifest.json`, add an entry to `CHANGELOG.md`, then build the upload zip:
 
   ```powershell

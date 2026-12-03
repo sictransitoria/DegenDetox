@@ -687,19 +687,6 @@ body.welcome .b3 { width: 400px; height: 400px; top: 30%; left: 40%; }
 /* Popup: gentle "finish setup" prompt */
 .setup-card { display: flex; align-items: center; gap: 10px; padding: 12px 14px; }
 .setup-card p { flex: 1; margin: 0; font-size: 13px; line-height: 1.35; }
-/* Compact reminder cards (incognito) */
-.compact-card { padding: 12px 14px; }
-body.page .compact-card { padding: 14px 16px; }
-.compact-copy { margin: 0 0 10px; font-size: 13px; line-height: 1.45; color: var(--text); }
-.compact-card .btn { width: 100%; }
-.onboard > .compact-card {
-  margin: 0 0 16px;
-  padding: 12px 14px;
-  background: var(--glass);
-  border: 1px solid var(--stroke);
-  border-radius: 16px;
-}
-
 /* Password lock */
 .lock-form { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
 .lock-form label {

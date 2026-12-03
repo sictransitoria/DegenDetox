@@ -1,4 +1,4 @@
-// Source and behavior checks for 1.0.6 (incognito reminder, 4-digit code lock, settings export/import),
+// Source and behavior checks for 1.0.6 (4-digit code lock, settings export/import),
 // then runs check-v105.js (which also runs check-v104.js).
 // Usage (from the repo root):  node scripts/check-v106.js
 "use strict";
@@ -20,7 +20,9 @@ function eq(actual, expected, msg) {
 }
 
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "utf8"));
-check(manifest.version === "1.0.6", "manifest version is 1.0.6");
+const verParts = String(manifest.version).split(".").map((n) => Number(n));
+check(verParts[0] > 1 || (verParts[0] === 1 && (verParts[1] > 0 || verParts[2] >= 6)),
+  "manifest version is 1.0.6 or later");
 check(JSON.stringify(manifest.permissions) === JSON.stringify(["declarativeNetRequest", "storage", "favicon"]),
   "no new permissions were added");
 check(JSON.stringify(manifest.host_permissions) === JSON.stringify(["<all_urls>"]),
@@ -33,14 +35,11 @@ const welcomeJs = fs.readFileSync(path.join(root, "welcome.js"), "utf8");
 const welcomeHtml = fs.readFileSync(path.join(root, "welcome.html"), "utf8");
 const background = fs.readFileSync(path.join(root, "background.js"), "utf8");
 
-check(popup.includes("isAllowedIncognitoAccess") && welcomeJs.includes("isAllowedIncognitoAccess"),
-  "popup and welcome recheck incognito access");
-check(popup.includes("chrome://extensions/?id=") && welcomeJs.includes("chrome://extensions/?id="),
-  "the reminder button opens the extension's settings page");
-check(popupHtml.includes('id="incognitoCard"') && welcomeHtml.includes('id="incognitoCard"'),
-  "the incognito reminder card is in the popup and welcome page");
-check(popupHtml.indexOf('id="incognitoCard"') < popupHtml.indexOf("Block categories"),
-  "the incognito card sits near the top of the popup");
+check(!popup.includes("isAllowedIncognitoAccess") && !welcomeJs.includes("isAllowedIncognitoAccess") &&
+  !popup.includes("refreshIncognitoCard") && !welcomeJs.includes("refreshIncognitoCard") &&
+  !popupHtml.includes("incognitoCard") && !optionsHtml.includes("incognitoCard") &&
+  !welcomeHtml.includes("incognitoCard"),
+  "popup, options, and welcome have no incognito reminder card or access check");
 
 check(popup.includes("function requireLock") && popup.includes("ddLockVerify"),
   "weakening actions can require the 4-digit code first");

@@ -17,11 +17,6 @@
       </div>
     </header>
 
-    <section class="glass card compact-card" id="incognitoCard" hidden>
-      <p class="compact-copy">Blocking is off in private windows. Turn on "Allow in Incognito" (in Brave it's "Allow in Private").</p>
-      <button type="button" class="btn ghost" id="incognitoBtn">Open extension settings</button>
-    </section>
-
     <section class="glass card block-tab popup-only" id="blockTabRow" hidden>
       <button type="button" class="btn primary" id="blockTabBtn">Block this site</button>
     </section>
@@ -126,7 +121,7 @@
       <span class="label" id="lockHeading">4-digit code lock</span>
       <p class="hint">When this is on, anything that weakens your blocking asks for the 4-digit code first, then the usual wait and confirm.</p>
 
-      <form id="lockSetForm" class="lock-form" autocomplete="off">
+      <form id="lockSetForm" class="lock-form" autocomplete="off" novalidate>
         <label for="lockPass">New 4-digit code</label>
         <input id="lockPass" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" class="lock-code">
         <label for="lockPass2">Type it again</label>
@@ -136,7 +131,7 @@
 
       <div id="lockOn" hidden>
         <p class="hint" id="lockOnStatus">4-digit code lock is on.</p>
-        <form id="lockChangeForm" class="lock-form" autocomplete="off">
+        <form id="lockChangeForm" class="lock-form" autocomplete="off" novalidate>
           <label for="lockNewPass">New 4-digit code</label>
           <input id="lockNewPass" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" class="lock-code">
           <label for="lockNewPass2">Type it again</label>
@@ -181,7 +176,7 @@
       <div class="lock-dialog-card glass">
         <h2 id="lockDialogTitle">Code required</h2>
         <p class="hint">This change weakens your blocking, so it needs your 4-digit code first.</p>
-        <form id="lockDialogForm" autocomplete="off">
+        <form id="lockDialogForm" autocomplete="off" novalidate>
           <label for="lockDialogPass">4-digit code</label>
           <input id="lockDialogPass" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" class="lock-code">
           <p class="hint error" id="lockDialogError" role="alert">&nbsp;</p>
