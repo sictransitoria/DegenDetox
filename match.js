@@ -55,7 +55,9 @@ function ddKeywordRegex(words) {
   // Capture the hostname so the block page can show ?site=. Finish the host with a
   // narrow [a-z0-9.-]* after the keyword instead of a second unbounded [^/?#:]*
   // around the whole alternation (that is what exceeded the 2KB compiled limit).
-  return "^https?://([^/?#]*(?:" + alt + ")[a-z0-9.-]*)";
+  // Consume the rest of the URL too: Chrome replaces only the regex match, so a
+  // leftover "/" or path would otherwise stick to &cat= and hide the category.
+  return "^https?://([^/?#]*(?:" + alt + ")[a-z0-9.-]*).*$";
 }
 
 function ddKeywordAltLength(words) {
@@ -234,6 +236,16 @@ function ddIsRedirectableUrl(url, blockPageBase) {
 
 function ddBlockedPageUrl(blockPageBase, hit) {
   return blockPageBase + "?site=" + encodeURIComponent(hit.site) + (hit.cat ? "&cat=" + hit.cat : "");
+}
+
+// Category query values can pick up a leftover path if a redirect regex did not
+// consume the whole URL (for example "gambling/"). Keep the leading category key.
+function ddCategoryKeyFromParam(raw) {
+  const s = String(raw || "").trim().toLowerCase();
+  if (!s || typeof DD_CATEGORIES === "undefined") return "";
+  if (Object.prototype.hasOwnProperty.call(DD_CATEGORIES, s)) return s;
+  const head = (s.match(/^[a-z0-9]+/) || [])[0] || "";
+  return Object.prototype.hasOwnProperty.call(DD_CATEGORIES, head) ? head : "";
 }
 
 
@@ -605,6 +617,7 @@ if (typeof module !== "undefined" && module.exports) {
     ddKeywordChunkFits, ddChunkKeywords, ddRegexLooksSafe, ddSupportedKeywordChunks, ddSplitUntilSupported,
     ddKeywordSafeHostHits, ddHostFromUrl, ddCoveringDomain, ddDomainCovered,
     ddKeywordMatch, ddKeywordHit, ddExplainBlock, ddMatchBlock, ddIsRedirectableUrl, ddBlockedPageUrl,
+    ddCategoryKeyFromParam,
     DD_LOCK_KEY, DD_LOCK_ITERATIONS, DD_LOCK_MIN_LEN, DD_LOCK_CODE_LEN, DD_LOCK_CODE_RE,
     DD_LOCK_MAX_FAILS, DD_LOCK_LOCKOUT_MS, DD_LOCK_RESET_MS,
     DD_SETTINGS_FORMAT, DD_SETTINGS_FORMAT_VERSION,

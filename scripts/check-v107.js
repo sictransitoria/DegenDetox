@@ -15,7 +15,7 @@ function check(cond, msg) {
 }
 
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "utf8"));
-check(manifest.version === "1.0.7", "manifest version is 1.0.7");
+check(manifest.version === "1.0.8", "manifest version is 1.0.8");
 check(JSON.stringify(manifest.permissions) === JSON.stringify(["declarativeNetRequest", "storage", "favicon"]),
   "no new permissions were added");
 

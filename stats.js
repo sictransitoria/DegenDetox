@@ -17,6 +17,16 @@ function ddCategoryName(key) {
   return (typeof DD_CATEGORIES !== "undefined" && DD_CATEGORIES[key]) ? DD_CATEGORIES[key].name : key;
 }
 
+// Plain-English label for the rule that caused a logged block.
+function ddBlockRuleText(entry) {
+  if (!entry) return "";
+  const cat = DD_STAT_KEYS.includes(entry.c) ? entry.c : "custom";
+  if (entry.r === "mysite" || cat === "custom") return "My sites";
+  if (entry.r === "keyword" && entry.m) return `${ddCategoryName(cat)} keyword "${entry.m}"`;
+  if (entry.r === "domain" && entry.m) return `${ddCategoryName(cat)} list (${entry.m})`;
+  return ddCategoryName(cat);
+}
+
 // Streak = time since the last block (or since install if nothing has been blocked yet).
 function ddStreak(data, now = Date.now()) {
   const start = data.lastBlockAt || data.since || now;
@@ -69,7 +79,10 @@ function ddRecordBlock(data, entry, now = Date.now()) {
   const endedStreakMs = Math.max(0, now - prevStart);
   const cat = DD_STAT_KEYS.includes(entry.c) ? entry.c : "custom";
   const blockLog = (Array.isArray(data.blockLog) ? data.blockLog : []).filter((e) => e && now - e.t <= DD_LOG_KEEP_MS);
-  blockLog.push({ t: now, d: entry.d || "", c: cat });
+  const logged = { t: now, d: entry.d || "", c: cat };
+  if (entry.r) logged.r = String(entry.r);
+  if (entry.m) logged.m = String(entry.m);
+  blockLog.push(logged);
   while (blockLog.length > DD_LOG_MAX) blockLog.shift();
   const blocksByCategory = { ...ddEmptyCounts(), ...(data.blocksByCategory || {}) };
   blocksByCategory[cat] = (blocksByCategory[cat] || 0) + 1;
@@ -149,11 +162,22 @@ function ddTopSites(entries, n = 5) {
   const counts = new Map();
   for (const e of entries) {
     if (!e.d) continue;
-    const prev = counts.get(e.d) || { domain: e.d, count: 0, c: e.c };
+    const prev = counts.get(e.d) || { domain: e.d, count: 0, c: e.c, r: e.r, m: e.m };
     prev.count += 1;
+    prev.c = e.c;
+    prev.r = e.r;
+    prev.m = e.m;
     counts.set(e.d, prev);
   }
   return [...counts.values()].sort((a, b) => b.count - a.count || a.domain.localeCompare(b.domain)).slice(0, n);
+}
+
+function ddRecentBlocks(entries, n = 8) {
+  return (Array.isArray(entries) ? entries : [])
+    .filter((e) => e && e.t)
+    .slice()
+    .sort((a, b) => b.t - a.t)
+    .slice(0, n);
 }
 
 function ddByCategory(entries) {
@@ -196,5 +220,6 @@ function ddBadgeCelebrationMessage(days) {
 if (typeof module !== "undefined" && module.exports) {
   module.exports = { ddStreak, ddNextMilestone, ddShortDuration, ddFormatDuration, ddRecordBlock, ddAddReflection, ddLastDays, ddEntriesSince,
     ddHours, ddTopHours, ddTopSites, ddByCategory, ddHourLabel, ddPendingBadgeCelebrations, ddBadgeCelebrationMessage,
+    ddBlockRuleText, ddRecentBlocks, ddCategoryName,
     DD_DAY, DD_MILESTONES, DD_LOG_KEEP_MS, DD_REFLECTIONS_MAX };
 }

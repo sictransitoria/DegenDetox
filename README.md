@@ -13,8 +13,8 @@ When a site is blocked, you don't get a generic "access denied" screen. You see 
 - **Three built-in categories: Gambling, Adult, and Social media.** Each one has a starter list of well-known sites and an iOS-style on/off switch. All three are **on** by default. See [Categories](#categories).
 - **Keyword blocking.** New or unknown sites are caught when their web address contains words like "casino" or "porn", with care taken to avoid false alarms. You can also add your own **Extra keywords** under each category, including Social media.
 - **My sites.** Add any other site yourself. It's blocked immediately, with no restart, and stays blocked even if a category is turned off. Any tabs you already have open on that site are sent to the block page right away. In the popup, **Block this site** sits at the top and adds the site you're looking at in one click (it hides itself on browser pages like `brave://` and on the block page, and shows **Already blocked** when the site is already covered).
-- **Always allow.** A list of sites that skip the category and keyword blocks (for example, a news site that happens to have "poker" in its name). Your own **My sites** blocks still win. Removing a site from this list also sends open tabs to the block page if a block applies again.
-- **Test a site.** Paste any address in the popup or full page to see, in plain English, whether it would be blocked and why (your lists, a category, a keyword, or a category that's currently off).
+- **Always allow.** A list of sites that skip the category and keyword blocks (for example, a news site that happens to have "poker" in its name). Your own **My sites** blocks still win, so a site that My sites already covers cannot be added here. Removing a site from this list also sends open tabs to the block page if a block applies again.
+- **Test a site.** Paste any address in the popup or full page to see, in plain English, whether it would be blocked and why (your lists, a category, a keyword, or a category that's currently off). Text that isn't a website address is rejected with a short message.
 - **4-digit code lock.** On the full page you can set a 4-digit code. While it's on, anything that weakens your blocking asks for it first, then the usual wait and confirm. Only a salted hash is saved, never the code itself. After 5 wrong tries, further tries are blocked for 1 minute. If you forget it, a 24-hour reset will turn the lock off. The lock protects your settings; it can't stop someone from removing the extension on the browser's extensions page.
 - **Address clean-up.** Whatever you paste is trimmed to the bare domain. `https://www.Example.com/page?x=1` becomes `example.com`. Text that isn't a real web address is rejected with a short message.
 - **Subdomains are covered.** Blocking `reddit.com` also blocks `old.reddit.com` and every other subdomain. This applies everywhere: categories, My sites, and Always allow.
@@ -82,14 +82,14 @@ When a blocked site tries to load, you see:
 1. **The site's name and icon**, with a tag for its category (Gambling, Adult, Social media) when a category caught it.
 2. **Your why**, in large type. If you haven't written one yet, a short default message is shown.
 3. **The block count and streak.** For example: "Gambling block #3 · Streak before this: 4 days · Best: 9 days."
-4. **A breathing pause.** A glowing circle guides you through 3 breaths:
+4. **One breathing pause.** A glowing circle guides you through 3 breaths:
    - **Breathe in** for 4 seconds while the circle grows (counting 4, 3, 2, 1),
    - **Breathe out** for 8 seconds while it shrinks (counting 8 down to 1),
    - shown as "Breath 1 of 3", "Breath 2 of 3", "Breath 3 of 3".
-   The **Go back** and **Close tab** buttons unlock only after the third exhale, about 36 seconds in total.
+   That breathing pause is the wait before you can leave. The **Go back** and **Close tab** buttons unlock only after the third exhale, about 36 seconds in total.
 5. **"What are you actually looking for right now?"** An optional box. Type an answer and click **Save**, or just leave; anything you typed is saved when you click Go back or Close tab. Only you ever see it.
 
-A simple page refresh doesn't count as a new block. Blocked content inside a frame on another page shows the reminder only, without the pause.
+A simple page refresh doesn't count as a new block, and it keeps the block count and the remaining pause. Blocked content inside a frame on another page shows the reminder only, without the pause.
 
 ---
 
@@ -104,10 +104,11 @@ Open the popup (or the full page) to see:
 - **Last 7 days:** a bar chart of blocks per day, each bar split by category color (orange = Gambling, pink = Adult, blue = Social media, gray = My sites). Today is in bold.
 - **Hardest hours:** a 24-hour strip and your top 3 hours for blocks this week.
 - **Top sites:** the 5 sites you were blocked from most this week.
-- **By category:** blocks per category this week and all time.
+- **Recent blocks:** each recent block this week, with the rule that caused it (My sites, a category list entry, or a category keyword).
+- **By category:** blocks per category this week and all time. Keyword blocks count under their category.
 - **What I was looking for:** your last 50 answers from the block page, newest first, with the date, site, and category.
 
-Every block is logged with its time, site, and category. The log keeps about 90 days, then older entries drop off automatically.
+Every block is logged with its time, site, category, and the rule that caused it. The log keeps about 90 days, then older entries drop off automatically.
 
 ---
 
@@ -147,7 +148,7 @@ The steps are the same; only the address changes:
 1. **Write your why.** Click the Degen Detox icon, and in **My why** type the real reason you're doing this. Keep it short and honest; it's what you'll see when you're tempted.
 2. **Check your categories.** Gambling, Adult, and Social media start switched on (green). To turn one off, click its switch, wait out the 5-second countdown, then click **Turn off**. To turn it back on, click the switch once.
 3. **Add your own sites.** Type a site in **My sites** and press **Enter** or click **Add**. You can paste a full link; it's cleaned up for you. In the popup, you can also click **Block this site** at the top to add the tab you're on.
-4. **Allow a site if you need to.** Open **Always allow**, type the site, click **Allow**, wait 5 seconds, then click **Confirm**. To remove it from the list, click **Remove** (instant).
+4. **Allow a site if you need to.** Open **Always allow**, type the site, click **Allow**, wait 5 seconds, then click **Confirm**. A site that My sites still blocks is refused, because allowing it would have no effect. To remove a site from the list, click **Remove** (instant).
 5. **Test an address.** Paste a link or domain into **Test a site** and click **Test** to see whether it would be blocked and why.
 6. **Remove one of your sites (if you really mean it).** Click **Remove**, wait out the 5-second countdown, then click **Confirm**.
 7. **Check in on your progress.** Your streak sits near the top of the popup; the 7-day chart, hardest hours, top sites, and your reflections are further down.
@@ -217,7 +218,7 @@ The file never leaves your computer unless you move it yourself.
 
 ## Version and publishing
 
-- The version lives in one place: `"version"` in `manifest.json` (currently **1.0.7**). The small "Degen Detox v1.0.7" line at the bottom of the popup, full page, and block page reads it automatically.
+- The version lives in one place: `"version"` in `manifest.json` (currently **1.0.8**). The small "Degen Detox v1.0.8" line at the bottom of the popup, full page, and block page reads it automatically.
 - To ship an update: raise the version in `manifest.json`, add an entry to `CHANGELOG.md`, then build the upload zip:
 
   ```powershell

@@ -311,6 +311,9 @@ function renderWeek(data) {
   fillRank($("topSites"), ddTopSites(week, 5).map((x) => [x.domain, plural(x.count, "block"), x.domain]),
     "No blocks in the last 7 days.");
 
+  fillRank($("recentBlocks"), ddRecentBlocks(week, 8).map((e) => [e.d || "Unknown site", ddBlockRuleText(e), e.d]),
+    "No blocks in the last 7 days.");
+
   // Per category: this week, plus all-time from the counters
   const byWeek = ddByCategory(week);
   const allTime = { ...(data.blocksByCategory || {}) };
@@ -699,21 +702,31 @@ $("allowForm").addEventListener("submit", (e) => {
   const btn = $("allowBtn");
   const msg = $("allowMsg");
   if (btn.dataset.state === "waiting") return;
+  if (btn.dataset.state !== "armed") {
+    const domain = normalize($("allowSite").value);
+    const problem = validate(domain);
+    if (problem) { msg.textContent = problem; return; }
+    if (allowSites.includes(domain)) { msg.textContent = `${domain} is already allowed.`; return; }
+    // Same covering rule real blocking uses: My sites still wins, so allowing it would do nothing.
+    if (ddCoveringDomain(domain, sites)) {
+      msg.textContent = `${domain} is in My sites, and that block still wins.`;
+      return;
+    }
+  }
   const startCountdown = () => {
     if (btn.dataset.state !== "armed") {
       const domain = normalize($("allowSite").value);
-      const problem = validate(domain);
-      if (problem) { msg.textContent = problem; return; }
-      if (allowSites.includes(domain)) { msg.textContent = `${domain} is already allowed.`; return; }
       pendingAllow = domain;
-      msg.textContent = sites.some((s) => domain === s || domain.endsWith("." + s))
-        ? `Heads up: ${domain} is in My sites, and that block still wins.`
-        : `Allowing ${domain} lets it past category and keyword blocks.`;
+      msg.textContent = `Allowing ${domain} lets it past category and keyword blocks.`;
     }
     deliberate(btn, "Confirm", async () => {
       const domain = pendingAllow;
       resetAllowButton();
       if (!domain) return;
+      if (ddCoveringDomain(domain, sites)) {
+        $("allowMsg").textContent = `${domain} is in My sites, and that block still wins.`;
+        return;
+      }
       $("allowSite").value = "";
       $("allowMsg").textContent = `${domain} is now allowed.`;
       await saveAllow([...allowSites, domain].sort());
@@ -751,7 +764,8 @@ $("testForm").addEventListener("submit", (e) => {
   }
   const url = testUrlFromInput(raw);
   const host = ddHostFromUrl(url);
-  if (!host) {
+  // Same address check My sites and Always allow already use.
+  if (!host || !DOMAIN_RE.test(host)) {
     out.textContent = "That doesn't look like a website address.";
     return;
   }
